@@ -5,50 +5,58 @@ require_once __DIR__ . '/app.php';
 function halaman_awal(string $judul, string $aktif = ''): void
 {
     $user = pengguna();
-    $menu = ['beranda' => ['../Beranda/index.php', 'Beranda'], 'jadwal' => ['../Jadwal/jadwal.php', 'Dokter']];
+    // Menu dikelompokkan: judul kelompok => [kunci => [url, label]].
     $peran = $user['peran'] ?? 'pasien';
+    $menu = ['Utama' => []];
+    if ($user) {
+        $menu['Utama']['dasbor'] = ['../Dasbor/index.php', 'Dashboard'];
+    }
+    $menu['Utama']['beranda'] = ['../Beranda/index.php', 'Beranda'];
+    $menu['Utama']['jadwal'] = ['../Jadwal/jadwal.php', 'Dokter'];
+    if ($peran === 'pasien') {
+        $menu['Utama']['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar berobat'];
+        $menu['Utama']['informasi'] = ['../Informasi-page/informasi.php', 'Antrian saya'];
+    }
     if (petugas($user)) {
-        $menu['petugas'] = ['../Admin/antrian.php', 'Antrian'];
-        $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar di loket'];
-        $menu['informasi'] = ['../Informasi-page/informasi.php', 'Karcis loket'];
-        $menu['laporan'] = ['../Admin/laporan.php', 'Laporan'];
+        $menu['Rawat jalan']['petugas'] = ['../Admin/antrian.php', 'Antrian'];
+        $menu['Rawat jalan']['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar di loket'];
+        $menu['Rawat jalan']['informasi'] = ['../Informasi-page/informasi.php', 'Karcis loket'];
     }
     if ($peran === 'dokter') {
-        $menu['periksa'] = ['../Dokter/antrian.php', 'Pasien saya'];
+        $menu['Rawat jalan']['periksa'] = ['../Dokter/antrian.php', 'Pasien saya'];
     }
     if ($peran === 'perawat' || adalah_admin($user)) {
-        $menu['triase'] = ['../Perawat/triase.php', 'Triase'];
+        $menu['Rawat jalan']['triase'] = ['../Perawat/triase.php', 'Triase'];
     }
     if (in_array($peran, ['perawat', 'dokter', 'petugas'], true) || adalah_admin($user)) {
-        $menu['igd'] = ['../IGD/igd.php', 'IGD'];
-        $menu['inap'] = ['../Inap/inap.php', 'Rawat inap'];
-        $menu['operasi'] = ['../Operasi/operasi.php', 'Operasi'];
+        $menu['Perawatan']['igd'] = ['../IGD/igd.php', 'IGD'];
+        $menu['Perawatan']['inap'] = ['../Inap/inap.php', 'Rawat inap'];
+        $menu['Perawatan']['operasi'] = ['../Operasi/operasi.php', 'Operasi'];
     }
     if ($peran === 'lab' || adalah_admin($user)) {
-        $menu['penunjang'] = ['../Penunjang/penunjang.php', 'Lab dan radiologi'];
-    }
-    if ($peran === 'kasir' || adalah_admin($user)) {
-        $menu['kasir'] = ['../Kasir/kasir.php', 'Kasir'];
-        $menu['tagihan_inap'] = ['../Kasir/inap.php', 'Tagihan inap'];
+        $menu['Penunjang']['penunjang'] = ['../Penunjang/penunjang.php', 'Lab dan radiologi'];
     }
     if ($peran === 'apoteker' || adalah_admin($user)) {
-        $menu['farmasi'] = ['../Farmasi/farmasi.php', 'Farmasi'];
+        $menu['Penunjang']['farmasi'] = ['../Farmasi/farmasi.php', 'Farmasi'];
+    }
+    if ($peran === 'kasir' || adalah_admin($user)) {
+        $menu['Keuangan']['kasir'] = ['../Kasir/kasir.php', 'Kasir'];
+        $menu['Keuangan']['tagihan_inap'] = ['../Kasir/inap.php', 'Tagihan inap'];
+    }
+    if (petugas($user)) {
+        $menu['Pengelolaan']['laporan'] = ['../Admin/laporan.php', 'Laporan'];
     }
     if (adalah_admin($user)) {
-        $menu['master'] = ['../Admin/jadwal.php', 'Kelola jadwal'];
-        $menu['pengguna'] = ['../Admin/pengguna.php', 'Pengguna'];
+        $menu['Pengelolaan']['master'] = ['../Admin/jadwal.php', 'Kelola jadwal'];
+        $menu['Pengelolaan']['pengguna'] = ['../Admin/pengguna.php', 'Pengguna'];
     }
     if ($peran === 'superadmin') {
-        $menu['audit'] = ['../Super/audit.php', 'Audit'];
-    }
-    if ($peran === 'pasien') {
-        $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar berobat'];
-        $menu['informasi'] = ['../Informasi-page/informasi.php', 'Antrian saya'];
+        $menu['Pengelolaan']['audit'] = ['../Super/audit.php', 'Audit'];
     }
     if ($user) {
         $baru = jumlah_notifikasi((int) $user['id']);
-        $menu['notifikasi'] = ['../Akun/notifikasi.php', 'Notifikasi' . ($baru ? " ($baru)" : '')];
-        $menu['akun'] = ['../Akun/profil.php', 'Akun'];
+        $menu['Akun']['notifikasi'] = ['../Akun/notifikasi.php', 'Notifikasi' . ($baru ? " ($baru)" : '')];
+        $menu['Akun']['akun'] = ['../Akun/profil.php', 'Profil'];
     }
     ?>
 <!DOCTYPE html>
@@ -60,15 +68,18 @@ function halaman_awal(string $judul, string $aktif = ''): void
     <link rel="stylesheet" href="../assets/app.css">
     <script src="../assets/app.js" defer></script>
 </head>
-<body>
+<body<?= $user ? ' class="app"' : '' ?>>
 <a class="lompat" href="#isi">Lompat ke isi</a>
-<header class="kepala<?= count($menu) > 8 ? ' padat' : '' ?>">
+<header class="kepala">
     <div class="wadah">
         <a class="logo" href="../Beranda/index.php">RSU Bunda <small>Purwokerto</small></a>
         <button type="button" class="tombol-menu" aria-controls="menu" aria-expanded="false" hidden>Menu</button>
         <nav id="menu" aria-label="Utama">
-            <?php foreach ($menu as $kunci => [$url, $label]): ?>
-                <a href="<?= $url ?>"<?= $kunci === $aktif ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+            <?php foreach ($menu as $kelompok => $isi): ?>
+                <?php if ($user): ?><p class="kelompok"><?= $kelompok ?></p><?php endif; ?>
+                <?php foreach ($isi as $kunci => [$url, $label]): ?>
+                    <a href="<?= $url ?>"<?= $kunci === $aktif ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+                <?php endforeach; ?>
             <?php endforeach; ?>
             <?php if ($user): ?>
                 <form method="post" action="../Login-register-form/logout.php">

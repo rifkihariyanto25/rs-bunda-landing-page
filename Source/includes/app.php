@@ -16,11 +16,6 @@ const HARI = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu
 const BATAS_DIAM = 3600; // Sesi berakhir setelah 1 jam tanpa aktivitas.
 const BATAS_GAGAL_LOGIN = 5; // per 15 menit untuk satu email dan alamat IP
 const PERAN = ['pasien', 'petugas', 'dokter', 'kasir', 'apoteker', 'perawat', 'lab', 'admin', 'superadmin'];
-const HALAMAN_PERAN = [
-    'petugas' => '../Admin/antrian.php', 'admin' => '../Admin/antrian.php', 'dokter' => '../Dokter/antrian.php',
-    'superadmin' => '../Super/audit.php', 'perawat' => '../Perawat/triase.php', 'lab' => '../Penunjang/penunjang.php',
-    'kasir' => '../Kasir/kasir.php', 'apoteker' => '../Farmasi/farmasi.php', 'pasien' => '../Pendaftaran/formpendaftaran.php',
-];
 const LEVEL_IGD = [1 => 'Merah (gawat darurat)', 2 => 'Kuning (darurat)', 3 => 'Hijau (tidak darurat)', 4 => 'Hitam (meninggal)'];
 const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS', 'penjamin' => 'Ditanggung penjamin'];
 const PENJAMIN = ['umum' => 'Umum (bayar sendiri)', 'bpjs' => 'BPJS Kesehatan (simulasi)', 'asuransi' => 'Asuransi (simulasi)'];
@@ -157,7 +152,7 @@ function ambil(string $nama): string
     return is_string($nilai) ? trim($nilai) : '';
 }
 
-function masuk(int $id, string $peran = 'pasien'): void
+function masuk(int $id): void
 {
     $tujuan = $_SESSION['tujuan'] ?? '';
     session_regenerate_id(true);
@@ -168,7 +163,7 @@ function masuk(int $id, string $peran = 'pasien'): void
     if (preg_match('#^/(?![/\\\\])#', $tujuan)) {
         redirect($tujuan);
     }
-    redirect(HALAMAN_PERAN[$peran] ?? HALAMAN_PERAN['pasien']);
+    redirect('../Dasbor/index.php');
 }
 
 function csrf_field(): string

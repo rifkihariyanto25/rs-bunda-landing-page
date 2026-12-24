@@ -22,6 +22,7 @@
 - Queue number per polyclinic and date
 - Queue ticket with live status, printing, cancellation, and history
 - Staff page to call, finish, or mark patients absent, and counter registration
+- Role-based dashboard and grouped sidebar navigation
 - Superadmin, audit log, and database backup
 - Nurse triage, emergency room, inpatient care, and surgery schedule
 - ICD-10 codes, laboratory and radiology

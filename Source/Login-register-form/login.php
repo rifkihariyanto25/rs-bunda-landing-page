@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/layout.php';
 
 if (pengguna()) {
-    redirect('../Beranda/index.php');
+    redirect('../Dasbor/index.php');
 }
 
 $email = '';
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $err = 'Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.';
     } elseif ($user && password_verify((string) ($_POST['password'] ?? ''), $user['password'])) {
         mysqli_execute_query(db(), 'DELETE FROM tbl_percobaan_login WHERE kunci = ?', [kunci_login($email)]);
-        masuk((int) $user['id'], $user['peran']);
+        masuk((int) $user['id']);
     } else {
         catat_gagal_login($email);
         catat('gagal masuk', $email);
