@@ -8,7 +8,7 @@ function verifikasi_penjamin(string $penjamin, string $nomor): ?string
     if (!preg_match($pola, $nomor)) {
         return $penjamin === 'bpjs' ? 'Nomor BPJS berisi 13 angka.' : 'Nomor polis berisi 5 sampai 30 karakter.';
     }
-    return str_ends_with($nomor, '0') ? 'Simulasi: kepesertaan tidak aktif. Pilih Umum atau periksa nomornya.' : null;
+    return str_ends_with($nomor, '0') ? 'Simulasi: kepesertaan tidak aktif. Pilih Bayar sendiri atau periksa nomornya.' : null;
 }
 
 // Pengganti WhatsApp: pesan disimpan dan dibaca di dalam aplikasi.

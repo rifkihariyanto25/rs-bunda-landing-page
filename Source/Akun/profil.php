@@ -51,12 +51,16 @@ halaman_awal('Akun', 'akun');
         <h2>Ganti password</h2>
         <?php if (isset($err['password'])): ?><p class="error" role="alert"><?= e($err['password']) ?></p><?php endif; ?>
         <label for="lama">Password lama</label>
-        <input type="password" id="lama" name="lama" required autocomplete="current-password">
+        <input type="password" data-password id="lama" name="lama" required autocomplete="current-password">
         <label for="baru">Password baru</label>
-        <input type="password" id="baru" name="baru" minlength="8" required autocomplete="new-password">
+        <input type="password" data-password id="baru" name="baru" minlength="8" required autocomplete="new-password">
         <label for="ulang">Ulangi password baru</label>
-        <input type="password" id="ulang" name="ulang" minlength="8" required autocomplete="new-password">
+        <input type="password" data-password id="ulang" name="ulang" minlength="8" required autocomplete="new-password">
+        <label class="pilihan" hidden><input type="checkbox" data-lihat-password> Tampilkan password</label>
         <button type="submit" class="btn">Ganti password</button>
+    </form>
+    <form method="post" action="../Login-register-form/logout.php" class="form blok">
+        <?= csrf_field() ?><button type="submit" class="btn btn-garis">Keluar dari akun</button>
     </form>
 </div>
 <?php halaman_akhir(); ?>

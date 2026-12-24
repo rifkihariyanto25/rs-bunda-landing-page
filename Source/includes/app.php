@@ -18,7 +18,7 @@ const BATAS_GAGAL_LOGIN = 5; // per 15 menit untuk satu email dan alamat IP
 const PERAN = ['pasien', 'petugas', 'dokter', 'kasir', 'apoteker', 'perawat', 'lab', 'admin', 'superadmin'];
 const LEVEL_IGD = [1 => 'Merah (gawat darurat)', 2 => 'Kuning (darurat)', 3 => 'Hijau (tidak darurat)', 4 => 'Hitam (meninggal)'];
 const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS', 'penjamin' => 'Ditanggung penjamin'];
-const PENJAMIN = ['umum' => 'Umum (bayar sendiri)', 'bpjs' => 'BPJS Kesehatan (simulasi)', 'asuransi' => 'Asuransi (simulasi)'];
+const PENJAMIN = ['umum' => 'Bayar sendiri', 'bpjs' => 'BPJS Kesehatan (simulasi)', 'asuransi' => 'Asuransi (simulasi)'];
 
 // Nilai bawaan sesuai XAMPP. Di server lain, atur lewat environment variable.
 function db(): mysqli
@@ -197,6 +197,13 @@ function tanggal_valid(string $t): bool
 {
     $d = DateTime::createFromFormat('!Y-m-d', $t);
     return $d && $d->format('Y-m-d') === $t;
+}
+
+function waktu_singkat(string $t): string
+{
+    $w = strtotime($t);
+    $hari = date('Y-m-d', $w) === date('Y-m-d') ? 'Hari ini' : date('d/m/Y', $w);
+    return $hari . ', pukul ' . date('H.i', $w);
 }
 
 function format_tanggal(string $t): string

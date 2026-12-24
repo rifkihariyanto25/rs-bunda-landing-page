@@ -59,44 +59,60 @@ if ($peran === 'pasien') {
         ORDER BY nomor_antrian DESC LIMIT 1", [$kunjungan['poliklinik'], $kunjungan['tanggal_layanan']]) : null;
     $tagihanSaya = semua("SELECT x.id, x.poliklinik FROM tbl_pendaftaran x JOIN tbl_pemeriksaan m ON m.pendaftaran_id = x.id
         LEFT JOIN tbl_pembayaran b ON b.pendaftaran_id = x.id WHERE x.user_id = ? AND x.penjamin = 'umum' AND b.id IS NULL", [$user['id']]);
-    $pesan = semua('SELECT pesan, waktu FROM tbl_notifikasi WHERE user_id = ? ORDER BY id DESC LIMIT 3', [$user['id']]);
+    $pesan = semua('SELECT pesan, waktu FROM tbl_notifikasi WHERE user_id = ? ORDER BY id DESC LIMIT 2', [$user['id']]);
+    $diDepan = $kunjungan ? $hitung("SELECT COUNT(*) AS n FROM tbl_pendaftaran WHERE poliklinik = ? AND tanggal_layanan = ? AND status = 'menunggu' AND nomor_antrian < ?",
+        [$kunjungan['poliklinik'], $kunjungan['tanggal_layanan'], $kunjungan['nomor_antrian']]) : 0;
 }
 
-halaman_awal('Dashboard', 'dasbor');
+usort($tugas, fn ($a, $b) => ($b[0] > 0) <=> ($a[0] > 0));
+
+halaman_awal($peran === 'pasien' ? 'Beranda' : 'Dashboard', 'dasbor');
 ?>
-<div class="wadah">
+<div class="<?= $peran === 'pasien' ? 'sedang' : 'wadah' ?>">
     <header class="judul">
         <p class="pengantar"><?= e(format_tanggal($hariIni)) ?></p>
         <h1>Halo, <?= e($user['fullname']) ?></h1>
     </header>
 
 <?php if ($peran === 'pasien'): ?>
-    <div class="kisi">
-        <section class="kartu utama">
-            <h2>Antrian Anda</h2>
-            <?php if ($kunjungan): ?>
-                <p class="besar"><?= e(kode_antrian($kunjungan['poliklinik'], (int) $kunjungan['nomor_antrian'])) ?></p>
-                <p><?= e($kunjungan['poliklinik']) ?>, <?= e(format_tanggal($kunjungan['tanggal_layanan'])) ?></p>
-                <p><?= $dipanggil ? 'Sedang dipanggil: <strong>' . e(kode_antrian($kunjungan['poliklinik'], (int) $dipanggil['nomor_antrian'])) . '</strong>' : 'Belum ada nomor yang dipanggil.' ?></p>
-                <p class="aksi"><a class="btn" href="../Informasi-page/informasi.php?id=<?= (int) $kunjungan['id'] ?>">Lihat karcis</a></p>
-            <?php else: ?>
-                <p>Anda belum memiliki antrian aktif.</p>
-                <p class="aksi"><a class="btn" href="../Pendaftaran/formpendaftaran.php">Daftar berobat</a> <a class="btn btn-garis" href="../Jadwal/jadwal.php">Lihat jadwal dokter</a></p>
-            <?php endif; ?>
+    <?php if ($kunjungan): $kode = fn (int $n) => kode_antrian($kunjungan['poliklinik'], $n); ?>
+        <section class="kartu tiket">
+            <h2>Nomor antrian Anda</h2>
+            <p class="besar"><?= e($kode((int) $kunjungan['nomor_antrian'])) ?></p>
+            <p><strong><?= e($kunjungan['poliklinik']) ?></strong><br><?= $kunjungan['tanggal_layanan'] === $hariIni ? 'Hari ini' : e(format_tanggal($kunjungan['tanggal_layanan'])) ?></p>
+            <p class="giliran"><?= $kunjungan['status'] === 'dipanggil' ? 'Giliran Anda. Silakan masuk.' : ($diDepan ? $diDepan . ' orang lagi di depan Anda.' : 'Anda berikutnya.') ?></p>
+            <?php if ($dipanggil && $kunjungan['status'] !== 'dipanggil'): ?><p>Sekarang dipanggil: <strong><?= e($kode((int) $dipanggil['nomor_antrian'])) ?></strong></p><?php endif; ?>
+            <p class="aksi tumpuk"><a class="btn" href="../Informasi-page/informasi.php?id=<?= (int) $kunjungan['id'] ?>">Lihat karcis</a></p>
         </section>
-        <section class="kartu">
-            <h2>Pesan terbaru</h2>
-            <?php if (!$pesan): ?><p class="redup">Pesan muncul setelah Anda mendaftar berobat.</p><?php endif; ?>
-            <ul class="daftar"><?php foreach ($pesan as $n): ?><li><?= e($n['pesan']) ?><small><?= e($n['waktu']) ?></small></li><?php endforeach; ?></ul>
-            <?php if ($pesan): ?><a href="../Akun/notifikasi.php">Semua notifikasi</a><?php endif; ?>
-        </section>
-    </div>
-    <?php if ($tagihanSaya): ?>
-        <section class="kartu blok">
-            <h2>Menunggu pembayaran</h2>
-            <ul class="daftar"><?php foreach ($tagihanSaya as $t): ?><li><a href="../Informasi-page/bayar.php?id=<?= (int) $t['id'] ?>">Bayar tagihan <?= e($t['poliklinik']) ?>, <?= rupiah(tagihan((int) $t['id'])['total']) ?></a></li><?php endforeach; ?></ul>
+    <?php else: ?>
+        <section class="kartu tiket">
+            <h2>Mau berobat?</h2>
+            <p>Ambil nomor antrian dari rumah.</p>
+            <p class="aksi tumpuk"><a class="btn" href="../Pendaftaran/formpendaftaran.php">Daftar berobat</a></p>
         </section>
     <?php endif; ?>
+
+    <?php if ($tagihanSaya): ?>
+        <section class="kartu blok">
+            <h2>Belum dibayar</h2>
+            <?php foreach ($tagihanSaya as $t): ?><p class="aksi tumpuk"><a class="btn" href="../Informasi-page/bayar.php?id=<?= (int) $t['id'] ?>">Bayar <?= e($t['poliklinik']) ?>, <?= rupiah(tagihan((int) $t['id'])['total']) ?></a></p><?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
+    <nav class="pilihan-besar blok" aria-label="Pilihan lain">
+        <?php if ($kunjungan): ?><a href="../Pendaftaran/formpendaftaran.php"><strong>Daftarkan keluarga</strong><span>Ambil nomor untuk orang lain</span></a><?php endif; ?>
+        <a href="../Jadwal/jadwal.php"><strong>Jadwal dokter</strong><span>Lihat hari dan jam praktik</span></a>
+        <a href="../Informasi-page/informasi.php"><strong>Riwayat saya</strong><span>Karcis, struk, resep, dan hasil</span></a>
+    </nav>
+
+    <?php if ($pesan): ?>
+        <section class="kartu blok">
+            <h2>Pesan terbaru</h2>
+            <ul class="daftar"><?php foreach ($pesan as $n): ?><li><?= e($n['pesan']) ?><small><?= e(waktu_singkat($n['waktu'])) ?></small></li><?php endforeach; ?></ul>
+            <a href="../Akun/notifikasi.php">Semua pesan</a>
+        </section>
+    <?php endif; ?>
+    <p class="redup blok">Kesulitan memakai aplikasi? Petugas di loket pendaftaran dapat mendaftarkan Anda.</p>
 
 <?php else: ?>
     <?php if ($peran === 'dokter' && empty($dokter)): ?><p class="notice peringatan">Akun ini belum terhubung dengan data dokter. Hubungi admin.</p><?php endif; ?>

@@ -250,3 +250,49 @@ progress { width: 100%; height: 10px; accent-color: var(--toska); margin: 8px 0;
 @media print { .app main { margin-left: 0; } }
 
 @media (max-width: 760px) { th, td { padding: 10px 8px; } .kartu { padding: 16px; } }
+
+/* Tampilan sederhana untuk pasien dan pengunjung (semua umur). */
+html:has(body.warga) { font-size: 112.5%; }
+.warga .btn, .warga .form input:not([type=radio], [type=checkbox]), .warga .form select { min-height: 52px; }
+.warga .btn-kecil { min-height: 44px; }
+.warga a:not(.btn) { text-underline-offset: 3px; }
+.warga .form label.slot { padding: 16px; cursor: pointer; }
+.warga input[type=radio], .warga input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--toska); }
+.warga .form label.pilihan { min-height: 44px; }
+.warga .kepala nav a { min-height: 44px; display: flex; align-items: center; }
+.warga nav [aria-current] { box-shadow: none; background: var(--toska-tua); color: #fff; border-radius: 10px; }
+
+.pasien .kepala .wadah { min-height: 68px; }
+.pasien .pesan { order: 3; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--garis); border-radius: 10px; font-weight: 700; text-decoration: none; }
+.pesan b { min-width: 24px; padding: 0 6px; border-radius: 999px; background: var(--merah-muda); color: #fff; text-align: center; font-size: .8rem; }
+.tab a { display: flex; gap: 8px; }
+
+.tiket { text-align: center; }
+.tiket h2 { font-size: 1.3rem; }
+.giliran { font-size: 1.3rem; font-weight: 800; color: var(--toska-tua); margin-block: 8px; }
+.aksi.tumpuk { flex-direction: column; align-items: stretch; margin-top: 16px; }
+.aksi.tumpuk form .btn { width: 100%; }
+.pilihan-besar { display: grid; gap: 12px; }
+.pilihan-besar a { display: block; padding: 18px 20px; background: #fff; border: 2px solid var(--garis); border-radius: var(--radius); color: var(--tinta); text-decoration: none; }
+.pilihan-besar a:hover { border-color: var(--toska); }
+.pilihan-besar strong { display: block; font-size: 1.15rem; color: var(--toska-tua); }
+.pilihan-besar span { color: var(--redup); }
+.riwayat { list-style: none; display: grid; gap: 10px; }
+.riwayat a { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; background: #fff; border: 1px solid var(--garis); border-radius: var(--radius); color: var(--tinta); text-decoration: none; }
+.riwayat strong { font-size: 1.3rem; color: var(--toska-tua); }
+.riwayat small { display: block; color: var(--redup); }
+
+@media (max-width: 760px) {
+  /* Menu pasien menempel di bawah layar, dekat dengan ibu jari. */
+  .pasien .tab { position: fixed; inset: auto 0 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; width: 100%; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--garis); }
+  .pasien .tab a { flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 4px 0; font-size: .78rem; }
+  .pasien { padding-bottom: 84px; }
+  .pasien .kaki { display: none; }
+  .riwayat a { grid-template-columns: auto 1fr; }
+  .riwayat .status { grid-column: 2; justify-self: start; }
+}
+@media print { .pasien { padding-bottom: 0; } html:has(body.warga) { font-size: 100%; } }
+select, summary, label.slot, label.pilihan, input[type=radio], input[type=checkbox] { cursor: pointer; }
+:disabled, label.slot:has(:disabled) { cursor: not-allowed; }
+.btn:active, .pilihan-besar a:active, .tugas a:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

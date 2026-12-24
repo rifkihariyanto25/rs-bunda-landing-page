@@ -2,17 +2,20 @@
 const tombol = document.querySelector(".tombol-menu");
 const menu = document.getElementById("menu");
 
-tombol.hidden = false;
-document.documentElement.classList.add("js");
+// Menu lipat hanya ada pada tampilan staf.
+if (tombol) {
+  tombol.hidden = false;
+  document.documentElement.classList.add("js");
+}
 
 function setMenu(terbuka) {
   menu.classList.toggle("terbuka", terbuka);
   tombol.setAttribute("aria-expanded", String(terbuka));
 }
 
-tombol.addEventListener("click", () => setMenu(!menu.classList.contains("terbuka")));
+tombol?.addEventListener("click", () => setMenu(!menu.classList.contains("terbuka")));
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && menu.classList.contains("terbuka")) {
+  if (e.key === "Escape" && menu?.classList.contains("terbuka")) {
     setMenu(false);
     tombol.focus();
   }
@@ -43,3 +46,19 @@ if (jenis && rekam) {
   jenis.addEventListener("change", atur);
   atur();
 }
+
+// Nomor peserta hanya ditanyakan jika tidak bayar sendiri.
+const penjamin = document.getElementById("penjamin");
+const grupPenjamin = document.getElementById("grup-penjamin");
+if (penjamin && grupPenjamin) {
+  const atur = () => { grupPenjamin.hidden = penjamin.value === "umum"; };
+  penjamin.addEventListener("change", atur);
+  atur();
+}
+
+document.querySelectorAll("[data-lihat-password]").forEach((kotak) => {
+  kotak.closest("label").hidden = false;
+  kotak.addEventListener("change", () => {
+    kotak.form.querySelectorAll("[data-password]").forEach((i) => { i.type = kotak.checked ? "text" : "password"; });
+  });
+});

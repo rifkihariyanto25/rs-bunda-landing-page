@@ -50,13 +50,14 @@ halaman_awal('Registrasi', 'login');
     <label for="telepon">Nomor telepon</label>
     <input type="tel" id="telepon" name="telepon" required value="<?= e($data['telepon']) ?>">
     <?= $salah('telepon') ?>
-    <label for="password">Password</label>
-    <input type="password" id="password" name="password" minlength="8" required autocomplete="new-password">
+    <label for="password">Password (minimal 8 huruf atau angka)</label>
+    <input type="password" data-password id="password" name="password" minlength="8" required autocomplete="new-password">
     <?= $salah('password') ?>
-    <label for="confirmPassword">Konfirmasi password</label>
-    <input type="password" id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
+    <label for="confirmPassword">Ketik password sekali lagi</label>
+    <input type="password" data-password id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
     <?= $salah('confirmPassword') ?>
-    <button type="submit" class="btn">Daftar</button>
+    <label class="pilihan" hidden><input type="checkbox" data-lihat-password> Tampilkan password</label>
+    <button type="submit" class="btn">Buat akun</button>
     <p>Sudah punya akun? <a href="login.php">Masuk</a></p>
 </form>
 <?php halaman_akhir(); ?>

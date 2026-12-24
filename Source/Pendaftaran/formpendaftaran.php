@@ -73,9 +73,10 @@ halaman_awal($loket ? 'Daftar di loket' : 'Daftar berobat', 'pendaftaran');
 ?>
 <div class="sedang">
     <h1><?= $loket ? 'Daftar di loket' : 'Daftar berobat' ?></h1>
-    <p class="pengantar"><?= $loket ? 'Untuk pasien yang datang langsung.' : 'Ubah nama jika Anda mendaftarkan anggota keluarga.' ?></p>
+    <p class="pengantar"><?= $loket ? 'Untuk pasien yang datang langsung.' : 'Isi 3 langkah. Untuk keluarga, ganti nama dan tanggal lahirnya.' ?></p>
 
-    <form method="get" class="form panel">
+    <form method="get" action="#langkah2" class="form panel">
+        <h2>1. Pilih poli dan tanggal</h2>
         <div class="dua">
             <div>
                 <label for="poli">Poliklinik</label>
@@ -89,17 +90,18 @@ halaman_awal($loket ? 'Daftar di loket' : 'Daftar berobat', 'pendaftaran');
                 <input type="date" id="tanggal" name="tanggal" required value="<?= e($tanggal) ?>" min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+' . BATAS_HARI . ' days')) ?>">
             </div>
         </div>
-        <button type="submit" class="btn btn-garis">Lihat jadwal dokter</button>
+        <button type="submit" class="btn btn-garis">Cari dokter</button>
     </form>
 
 <?php if ($pesanJadwal): ?>
-    <p class="notice peringatan blok" role="alert"><?= e($pesanJadwal) ?></p>
+    <p class="notice peringatan blok" role="alert" id="langkah2"><?= e($pesanJadwal) ?></p>
 <?php elseif ($jadwal): ?>
-    <form method="post" class="form panel blok">
+    <form method="post" action="#langkah2" class="form panel blok" id="langkah2">
         <?= csrf_field() ?>
         <?php if ($err): ?><p class="error" role="alert">Pendaftaran belum tersimpan. <?= e($err['jadwal'] ?? 'Periksa isian yang diberi keterangan.') ?></p><?php endif; ?>
         <fieldset>
-            <legend>Dokter pada <?= e(format_tanggal($tanggal)) ?></legend>
+            <legend>2. Pilih dokter</legend>
+            <p><?= e($poli) ?>, <?= e(format_tanggal($tanggal)) ?></p>
             <?php foreach ($jadwal as $j): ?>
                 <label class="slot">
                     <input type="radio" name="jadwal" value="<?= (int) $j['id'] ?>" required<?= $j['tutup'] ? ' disabled' : '' ?><?= (int) $j['id'] === $jadwalId ? ' checked' : '' ?>>
@@ -111,24 +113,24 @@ halaman_awal($loket ? 'Daftar di loket' : 'Daftar berobat', 'pendaftaran');
         </fieldset>
         <?php if ($tersedia): ?>
         <fieldset>
-            <legend>Data pasien</legend>
+            <legend>3. Data pasien</legend>
             <?php $isian('nama', 'Nama pasien', 'text', 'maxlength="100" required'); ?>
             <div class="dua">
                 <div><?php $isian('tanggal_lahir', 'Tanggal lahir', 'date', 'max="' . date('Y-m-d') . '" required'); ?></div>
-                <div><?php $isian('telepon', 'Nomor handphone', 'tel', 'required'); ?></div>
+                <div><?php $isian('telepon', 'Nomor handphone', 'tel', 'required autocomplete="tel"'); ?></div>
             </div>
             <?php $isian('alamat', 'Alamat', 'text', 'maxlength="255" required'); ?>
-            <label for="jenis_pendaftaran">Jenis pendaftaran</label>
+            <label for="jenis_pendaftaran">Sudah pernah berobat di sini?</label>
             <select id="jenis_pendaftaran" name="jenis_pendaftaran" required<?= $sifat('jenis_pendaftaran') ?>>
-                <option value="">Pilih jenis pendaftaran</option>
-                <?php foreach (JENIS_PENDAFTARAN as $o): ?><option<?= $data['jenis_pendaftaran'] === $o ? ' selected' : '' ?>><?= e($o) ?></option><?php endforeach; ?>
+                <option value="">Pilih jawaban</option>
+                <?php foreach (JENIS_PENDAFTARAN as $o): ?><option value="<?= e($o) ?>"<?= $data['jenis_pendaftaran'] === $o ? ' selected' : '' ?>><?= $o === 'Pasien Lama' ? 'Sudah pernah' : 'Belum pernah' ?></option><?php endforeach; ?>
             </select>
             <?= $salah('jenis_pendaftaran') ?>
-            <div id="grup-rekam"><?php $isian('rekam_medik', 'Nomor rekam medik (pasien lama, contoh RM000001)', 'text', 'maxlength="20"'); ?></div>
-            <label for="penjamin">Penjamin</label>
+            <div id="grup-rekam"><?php $isian('rekam_medik', 'Nomor rekam medik di kartu berobat (contoh RM000001)', 'text', 'maxlength="20"'); ?></div>
+            <label for="penjamin">Cara bayar</label>
             <select id="penjamin" name="penjamin"><?php foreach (PENJAMIN as $k => $v): ?><option value="<?= $k ?>"<?= $data['penjamin'] === $k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select>
             <?= $salah('penjamin') ?>
-            <?php $isian('nomor_penjamin', 'Nomor peserta (jika memakai penjamin)', 'text', 'maxlength="30"'); ?>
+            <div id="grup-penjamin"><?php $isian('nomor_penjamin', 'Nomor kartu BPJS atau asuransi', 'text', 'maxlength="30"'); ?></div>
         </fieldset>
         <button type="submit" class="btn">Ambil nomor antrian</button>
         <?php else: ?>

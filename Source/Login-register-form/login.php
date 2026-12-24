@@ -33,7 +33,8 @@ halaman_awal('Masuk', 'login');
     <label for="email">Email</label>
     <input type="email" id="email" name="email" required autocomplete="email" value="<?= e($email) ?>">
     <label for="password">Password</label>
-    <input type="password" id="password" name="password" required autocomplete="current-password">
+    <input type="password" data-password id="password" name="password" required autocomplete="current-password">
+    <label class="pilihan" hidden><input type="checkbox" data-lihat-password> Tampilkan password</label>
     <button type="submit" class="btn">Masuk</button>
     <p>Belum punya akun? <a href="register.php">Daftar</a></p>
 </form>

@@ -52,9 +52,12 @@ halaman_awal('Antrian saya', 'informasi');
             <p><?= e($dipilih['poliklinik']) ?></p>
             <p class="karcis-nomor"><?= e(kode_antrian($dipilih['poliklinik'], (int) $dipilih['nomor_antrian'])) ?></p>
             <span class="status status-<?= e($dipilih['status']) ?>"><?= e(STATUS[$dipilih['status']]) ?></span>
+            <?php if ($dipilih['status'] === 'dipanggil'): ?>
+                <p class="giliran">Giliran Anda. Silakan masuk ke <?= e($dipilih['poliklinik']) ?>.</p>
+            <?php endif; ?>
             <?php if ($dipilih['status'] === 'menunggu'): ?>
                 <?php if ($jam = estimasi_jam($dipilih)): ?><p>Perkiraan dilayani pukul <?= e($jam) ?>. Datang 30 menit lebih awal.</p><?php endif; ?>
-                <p><?= $diDepan ?> orang menunggu di depan Anda.
+                <p class="giliran"><?= $diDepan ? $diDepan . ' orang lagi di depan Anda.' : 'Anda berikutnya.' ?>
                 <?php if ($hariIni && $papan['dipanggil'] !== null): ?>Sedang dipanggil: <?= e(kode_antrian($dipilih['poliklinik'], $papan['dipanggil'])) ?>.<?php endif; ?></p>
             <?php endif; ?>
         </div>
@@ -70,9 +73,9 @@ halaman_awal('Antrian saya', 'informasi');
             </dl>
         </div>
     </article>
-    <div class="aksi tanpa-cetak" style="margin-top:20px">
-        <button type="button" class="btn" data-cetak hidden>Cetak karcis</button>
-        <a class="btn btn-garis" href="?id=<?= (int) $dipilih['id'] ?>">Perbarui status</a>
+    <div class="aksi tumpuk tanpa-cetak">
+        <a class="btn" href="?id=<?= (int) $dipilih['id'] ?>">Perbarui antrian</a>
+        <button type="button" class="btn btn-garis" data-cetak hidden>Cetak karcis</button>
         <?php if ($dipilih['status'] === 'menunggu' && $dipilih['tanggal_layanan'] >= date('Y-m-d')): ?>
             <form method="post" data-konfirmasi="Batalkan nomor antrian ini?">
                 <?= csrf_field() ?>
@@ -83,10 +86,10 @@ halaman_awal('Antrian saya', 'informasi');
     </div>
 
     <?php if ($dipilih['penjamin'] === 'umum' && belum_bayar((int) $dipilih['id'])): ?>
-        <p class="tanpa-cetak blok"><a class="btn" href="bayar.php?id=<?= (int) $dipilih['id'] ?>">Bayar online (simulasi)</a></p>
+        <p class="aksi tumpuk tanpa-cetak"><a class="btn" href="bayar.php?id=<?= (int) $dipilih['id'] ?>">Bayar online (simulasi)</a></p>
     <?php endif; ?>
     <?php if ($dok = dokumen_tersedia((int) $dipilih['id'])): ?>
-        <div class="aksi tanpa-cetak" style="margin-top:12px">
+        <div class="aksi tumpuk tanpa-cetak">
             <?php foreach ($dok as $jenis => $label): ?>
                 <a class="btn btn-garis" href="../Cetak/cetak.php?jenis=<?= $jenis ?>&amp;id=<?= (int) $dipilih['id'] ?>"><?= $label ?></a>
             <?php endforeach; ?>
@@ -95,22 +98,15 @@ halaman_awal('Antrian saya', 'informasi');
 
     <section class="tanpa-cetak bagian" aria-labelledby="judul-riwayat">
         <h2 id="judul-riwayat">Riwayat pendaftaran</h2>
-        <div class="tabel" tabindex="0" role="region" aria-labelledby="judul-riwayat">
-            <table>
-                <thead><tr><th scope="col">Antrian</th><th scope="col">Tanggal</th><th scope="col">Poliklinik</th><th scope="col">Pasien</th><th scope="col">Status</th></tr></thead>
-                <tbody>
-                <?php foreach ($daftar as $d): ?>
-                    <tr>
-                        <td><a href="?id=<?= (int) $d['id'] ?>">Karcis <?= e(kode_antrian($d['poliklinik'], (int) $d['nomor_antrian'])) ?></a></td>
-                        <td><?= e(format_tanggal($d['tanggal_layanan'])) ?></td>
-                        <td><?= e($d['poliklinik']) ?></td>
-                        <td><?= e($d['nama']) ?></td>
-                        <td><span class="status status-<?= e($d['status']) ?>"><?= e(STATUS[$d['status']]) ?></span></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+        <ul class="riwayat">
+            <?php foreach ($daftar as $d): ?>
+                <li><a href="?id=<?= (int) $d['id'] ?>">
+                    <strong><?= e(kode_antrian($d['poliklinik'], (int) $d['nomor_antrian'])) ?></strong>
+                    <span><?= e($d['poliklinik']) ?>, <?= e($d['nama']) ?><small><?= e(format_tanggal($d['tanggal_layanan'])) ?></small></span>
+                    <span class="status status-<?= e($d['status']) ?>"><?= e(STATUS[$d['status']]) ?></span>
+                </a></li>
+            <?php endforeach; ?>
+        </ul>
     </section>
 <?php endif; ?>
 </div>
