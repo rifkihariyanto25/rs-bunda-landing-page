@@ -19,11 +19,17 @@ function halaman_awal(string $judul, string $aktif = ''): void
     if ($peran === 'perawat' || adalah_admin($user)) {
         $menu['triase'] = ['../Perawat/triase.php', 'Triase'];
     }
+    if (in_array($peran, ['perawat', 'dokter', 'petugas'], true) || adalah_admin($user)) {
+        $menu['igd'] = ['../IGD/igd.php', 'IGD'];
+        $menu['inap'] = ['../Inap/inap.php', 'Rawat inap'];
+        $menu['operasi'] = ['../Operasi/operasi.php', 'Operasi'];
+    }
     if ($peran === 'lab' || adalah_admin($user)) {
         $menu['penunjang'] = ['../Penunjang/penunjang.php', 'Lab dan radiologi'];
     }
     if ($peran === 'kasir' || adalah_admin($user)) {
         $menu['kasir'] = ['../Kasir/kasir.php', 'Kasir'];
+        $menu['tagihan_inap'] = ['../Kasir/inap.php', 'Tagihan inap'];
     }
     if ($peran === 'apoteker' || adalah_admin($user)) {
         $menu['farmasi'] = ['../Farmasi/farmasi.php', 'Farmasi'];

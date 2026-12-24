@@ -108,3 +108,6 @@ INSERT IGNORE INTO tbl_obat (nama, satuan, harga, stok) VALUES
   ('Obat Contoh A', 'tablet', 1000, 500), ('Obat Contoh B', 'kapsul', 2500, 300), ('Obat Contoh C', 'botol', 15000, 50);
 
 UPDATE tbl_penunjang_jenis SET tarif = 75000 WHERE tarif = 0;
+
+INSERT IGNORE INTO tbl_kamar (nama, kelas, tarif) VALUES
+  ('Contoh Melati 1', 'Kelas 1', 300000), ('Contoh Melati 2', 'Kelas 2', 200000), ('Contoh Mawar 1', 'Kelas 3', 125000), ('Contoh VIP 1', 'VIP', 600000);

@@ -137,6 +137,26 @@ isi_hasil(1, 'Normal', 1);
 cek('hasil tidak dapat ditimpa', ditolak(fn () => isi_hasil(1, 'Lain', 1), 'sudah diisi'));
 cek('dokumen hasil tersedia', isset(dokumen_tersedia($f)['hasil']));
 
+// IGD, rawat inap, operasi.
+$baru = fn (string $n) => ['rekam_medik' => '', 'nama' => $n, 'tanggal_lahir' => '1990-05-05', 'telepon' => '', 'alamat' => ''];
+daftar_igd($baru('Gina'), 1, 'Sesak');
+cek('IGD ganda ditolak', ditolak(fn () => daftar_igd($baru('Gina'), 2, 'x'), 'masih dalam observasi'));
+keluar_igd(1, 'rawat_inap');
+cek('IGD keluar dua kali ditolak', ditolak(fn () => keluar_igd(1, 'pulang'), 'sudah berubah'));
+$q("INSERT INTO tbl_kamar (nama, kelas, tarif) VALUES ('K1','1',100000), ('K2','1',100000)");
+$r = rawat_masuk($baru('Gina'), 1, 1, 'Uji');
+cek('tempat tidur terisi ditolak', ditolak(fn () => rawat_masuk($baru('Hana'), 1, 1, 'x'), 'terisi'));
+cek('pasien dirawat dua kali ditolak', ditolak(fn () => rawat_masuk($baru('Gina'), 2, 1, 'x'), 'sedang dirawat'));
+cek('bayar sebelum pulang ditolak', ditolak(fn () => bayar_rawat($r, 'tunai'), 'tidak dapat'));
+pulangkan($r, 'Membaik', 50000);
+cek('total rawat satu hari', (int) baris('SELECT total FROM tbl_rawat')['total'] === 150000);
+cek('lama rawat', lama_rawat('2030-01-01 23:00', '2030-01-04') === 3);
+bayar_rawat($r, 'tunai');
+cek('bayar inap dua kali ditolak', ditolak(fn () => bayar_rawat($r, 'tunai'), 'tidak dapat'));
+$besok = date('Y-m-d\TH:i', strtotime('+1 day'));
+jadwalkan_operasi($baru('Gina'), 1, 'OK 1', $besok, 60, 'Uji');
+cek('operasi bentrok ditolak', ditolak(fn () => jadwalkan_operasi($baru('Hana'), 1, 'OK 2', $besok, 30, 'x'), 'sudah terjadwal'));
+
 mysqli_query($server, "DROP DATABASE $nama");
 echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
 exit($gagal ? 1 : 0);

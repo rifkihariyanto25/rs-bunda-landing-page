@@ -145,6 +145,56 @@ CREATE TABLE IF NOT EXISTS tbl_penunjang (
   INDEX (pendaftaran_id)
 );
 
+-- Tahap 3: IGD, rawat inap, dan operasi.
+CREATE TABLE IF NOT EXISTS tbl_igd (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pasien_id INT NOT NULL,
+  level TINYINT NOT NULL,
+  keluhan VARCHAR(500) NOT NULL,
+  status ENUM('observasi','pulang','rawat_inap','dirujuk') NOT NULL DEFAULT 'observasi',
+  masuk DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  keluar DATETIME NULL
+);
+CREATE TABLE IF NOT EXISTS tbl_kamar (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nama VARCHAR(50) NOT NULL UNIQUE,
+  kelas VARCHAR(20) NOT NULL,
+  tarif INT UNSIGNED NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tbl_rawat (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pasien_id INT NOT NULL,
+  kamar_id INT NOT NULL,
+  dokter_id INT NOT NULL,
+  diagnosis VARCHAR(500) NOT NULL,
+  masuk DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  keluar DATETIME NULL,
+  ringkasan TEXT NULL,
+  hari SMALLINT UNSIGNED NULL,
+  biaya_lain INT UNSIGNED NOT NULL DEFAULT 0,
+  total INT UNSIGNED NULL,
+  metode VARCHAR(10) NULL,
+  dibayar DATETIME NULL
+);
+CREATE TABLE IF NOT EXISTS tbl_catatan (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  rawat_id INT NOT NULL,
+  nama VARCHAR(100) NOT NULL,
+  isi TEXT NOT NULL,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (rawat_id)
+);
+CREATE TABLE IF NOT EXISTS tbl_operasi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pasien_id INT NOT NULL,
+  dokter_id INT NOT NULL,
+  ruang VARCHAR(30) NOT NULL,
+  mulai DATETIME NOT NULL,
+  selesai DATETIME NOT NULL,
+  tindakan VARCHAR(200) NOT NULL,
+  status ENUM('dijadwalkan','selesai','batal') NOT NULL DEFAULT 'dijadwalkan'
+);
+
 CREATE TABLE IF NOT EXISTS tbl_obat (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(100) NOT NULL UNIQUE,

@@ -21,6 +21,7 @@ const HALAMAN_PERAN = [
     'superadmin' => '../Super/audit.php', 'perawat' => '../Perawat/triase.php', 'lab' => '../Penunjang/penunjang.php',
     'kasir' => '../Kasir/kasir.php', 'apoteker' => '../Farmasi/farmasi.php', 'pasien' => '../Pendaftaran/formpendaftaran.php',
 ];
+const LEVEL_IGD = [1 => 'Merah (gawat darurat)', 2 => 'Kuning (darurat)', 3 => 'Hijau (tidak darurat)', 4 => 'Hitam (meninggal)'];
 const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS'];
 
 // Nilai bawaan sesuai XAMPP. Di server lain, atur lewat environment variable.
@@ -212,3 +213,4 @@ function format_tanggal(string $t): string
 
 require_once __DIR__ . '/antrian.php';
 require_once __DIR__ . '/layanan.php';
+require_once __DIR__ . '/inap.php';
