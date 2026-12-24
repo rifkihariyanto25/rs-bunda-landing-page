@@ -85,3 +85,7 @@ If you already have the `dbbunda` database from an earlier version, import `upgr
 ---
 
 ⭐ Star this repository if you find our project useful!
+
+## License
+
+[MIT License](LICENSE). Copyright (c) 2025 RAFFZ Project. Contact: [Rifki Aditya Hariyanto](https://github.com/rifkihariyanto25).
