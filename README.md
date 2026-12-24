@@ -1,19 +1,10 @@
-# 🏥 RS Bunda Landing Page
-
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+# RS Bunda Hospital Web App
 
 > Hospital web application for RSU Bunda Purwokerto: online polyclinic registration and queues, examinations, inpatient care, cashier, and pharmacy. Insurance and online payment are simulated, with no third-party integration.
 
 ![Home page of RSU Bunda](docs/beranda.png)
 
-## 📋 Table of Contents
-- [Website Features](#-website-features)
-- [Technologies](#%EF%B8%8F-technologies)
-- [Installation](#-installation)
-- [Development Team](#-development-team)
-- [Project Status](#-project-status)
-
-## ✨ Website Features
+## Features
 
 - Home page with today's live queue board per polyclinic and featured services
 - Patient account registration and login
@@ -32,13 +23,27 @@
 - Admin management of polyclinics, doctors, schedules, and accounts
 - Visit reports with CSV export
 
-## 🛠️ Technologies
+## Tech Stack
 
 - HTML5, CSS3, JavaScript
 - PHP 8.2+ with MySQLi
 - MySQL or MariaDB
 
-## 💻 Installation
+## Project Structure
+
+| Path | Contents |
+|---|---|
+| `index.html` | Entry page |
+| `Source/` | PHP pages grouped by role and service |
+| `Assets/` | Images |
+| `docs/ALUR.md` | Business rules (in Indonesian) |
+| `database.sql` | Database schema |
+| `contoh-jadwal.sql` | Sample doctor schedules |
+| `upgrade.sql` | Upgrade for an existing database |
+| `tools/` | Command-line helpers for staff and doctor accounts |
+| `tests/logika.php` | Rule tests |
+
+## Getting Started
 
 Prerequisites: PHP 8.2+ and MySQL, for example through XAMPP.
 
@@ -49,8 +54,6 @@ Prerequisites: PHP 8.2+ and MySQL, for example through XAMPP.
 2. Import `database.sql` (it creates the `dbbunda` database).
 3. Start Apache and MySQL.
 4. Open `http://localhost/rs-bunda-landing-page/`.
-
-The Plus Jakarta Sans font is bundled under the SIL Open Font License.
 
 The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.
 
@@ -67,23 +70,23 @@ php tools/buat-akun-dokter.php   # one account per doctor, random passwords show
 
 If you already have the `dbbunda` database from an earlier version, import `upgrade.sql` (requires MariaDB, as shipped with XAMPP).
 
-## 👥 Development Team
+## Notes
+
+- The Plus Jakarta Sans font is bundled under the SIL Open Font License.
+
+## Project Status
+
+- Done: UI design and landing page
+- Done: Account, online registration, and queue information
+- Done: Staff queue management
+- Done: Doctor schedules and reports
+- Planned: SATUSEHAT and real third-party integration
+
+## Development Team
 
 - **UI/UX Designer:** Muhamad Dimas Nurzaky
 - **Frontend Developer:** Muhamad Dimas Nurzaky
 - **Backend Developer:** Rifki Aditya Hariyanto
-
-## 📈 Project Status
-
-- ✅ UI design and landing page
-- ✅ Account, online registration, and queue information
-- ✅ Staff queue management
-- ✅ Doctor schedules and reports
-- 🔜 SATUSEHAT and real third-party integration
-
----
-
-⭐ Star this repository if you find our project useful!
 
 ## License
 
