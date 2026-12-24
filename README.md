@@ -16,52 +16,33 @@
 
 ## ✨ Website Features
 
-### 🏥 Home Page
-- Header with responsive navigation
-- Main hospital banner
-- Featured service information
-- Facility gallery
-
-### 🏥 Service Information
-- List of medical services
-- Hospital facilities
-- General service schedule
-- Emergency contacts
-
-### 📱 Responsive Design
-- Mobile-friendly interface
-- Adaptive navigation menu
-- Responsive layout
-- Image optimization
+- Home page with hospital services, featured services, and a responsive navigation menu
+- Patient account registration and login
+- Online registration for a polyclinic visit
+- Queue number per polyclinic and date
+- Personal queue information and registration history
 
 ## 🛠️ Technologies
 
-### Frontend
-- HTML5
-- CSS3
-- JavaScript
-- Bootstrap 5
-
-### Tools
-- Git & GitHub
-- VS Code
-- Figma (UI Design)
+- HTML5, CSS3, JavaScript
+- PHP 8.2+ with MySQLi
+- MySQL or MariaDB
 
 ## 💻 Installation
 
-1. **Clone Repository**
-   ```bash
-   git clone https://github.com/rifkihariyanto25/Register_Patient_Online.git
-   ```
+Prerequisites: PHP 8.2+ and MySQL, for example through XAMPP.
 
-2. **Open the Project**
+1. Clone the repository into the `htdocs` folder.
    ```bash
-   cd Register_Patient_Online
+   git clone https://github.com/rifkihariyanto25/rs-bunda-landing-page.git
    ```
+2. Import `database.sql` (it creates the `dbbunda` database).
+3. Start Apache and MySQL.
+4. Open `http://localhost/rs-bunda-landing-page/`.
 
-3. **Run the Website**
-   - Open `Source/index.html` in a browser
-   - Or use the VS Code live server
+The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.
+
+If you already have a `tbl_user` table from an earlier version, check that its columns match `database.sql`.
 
 ## 👥 Development Team
 
@@ -71,19 +52,9 @@
 
 ## 📈 Project Status
 
-- ✅ Phase 1: UI/UX Design
-- 🚧 Phase 2: Landing Page Development
-- ⏳ Phase 3: Testing & Optimization
-- 🔜 Phase 4: Registration Feature Development (Future Plan)
-
-## 🔄 Development Plan
-
-Features planned for the future:
-- Online registration system
-- Patient dashboard
-- Doctor schedule management
-- Online queue system
-- Payment integration
+- ✅ UI design and landing page
+- ✅ Account, online registration, and queue information
+- 🔜 Admin panel, doctor schedules, and payment integration
 
 ---
 

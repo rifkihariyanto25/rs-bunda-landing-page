@@ -1,55 +1,62 @@
 <?php
-session_start();
-include 'koneksi.php';
+require_once __DIR__ . '/../includes/layout.php';
 
-if (isset($_POST["register"])) {
-    if (registrasi($_POST) > 0) {
-        echo "<script>
-                alert('user baru telah ditambahkan')
-            </script>";
-    } else {
-        echo mysqli_error($conn);
+$data = ['fullname' => '', 'email' => '', 'telepon' => ''];
+$err = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    cek_csrf();
+    foreach (array_keys($data) as $k) {
+        $data[$k] = input($k);
+    }
+    $password = (string) ($_POST['password'] ?? '');
+
+    if ($data['fullname'] === '' || mb_strlen($data['fullname']) > 100) {
+        $err['fullname'] = 'Isi nama (maksimal 100 karakter).';
+    }
+    if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || strlen($data['email']) > 150) {
+        $err['email'] = 'Email tidak valid.';
+    } elseif (mysqli_fetch_row(mysqli_execute_query(db(), 'SELECT 1 FROM tbl_user WHERE email = ?', [$data['email']]))) {
+        $err['email'] = 'Email sudah digunakan.';
+    }
+    if (!preg_match('/^\+?[0-9]{8,15}$/', $data['telepon'])) {
+        $err['telepon'] = 'Nomor telepon berisi 8 sampai 15 angka.';
+    }
+    if (strlen($password) < 8) {
+        $err['password'] = 'Password minimal 8 karakter.';
+    } elseif ($password !== ($_POST['confirmPassword'] ?? '')) {
+        $err['confirmPassword'] = 'Konfirmasi password tidak sesuai.';
+    }
+
+    if (!$err) {
+        mysqli_execute_query(db(), 'INSERT INTO tbl_user (fullname, email, telepon, password) VALUES (?, ?, ?, ?)',
+            [$data['fullname'], $data['email'], $data['telepon'], password_hash($password, PASSWORD_DEFAULT)]);
+        flash('Akun berhasil dibuat. Silakan masuk.');
+        redirect('login.php');
     }
 }
 
+$salah = fn ($k) => isset($err[$k]) ? '<span class="error">' . e($err[$k]) . '</span>' : '';
+halaman_awal('Registrasi', 'login');
 ?>
-
-
-
-
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RSU Bunda - Registrasi</title>
-    <link rel="stylesheet" href="css/register.css">
-    <script src="js/register.js" defer></script>
-</head>
-
-<body>
-
-
-
-    <div class="container">
-        <div class="background"></div>
-        <div class="form-container">
-            <div class="logo">
-                <h1>RSU <span>Bunda</span></h1>
-            </div>
-            <form id="register-form" method="post" action="">
-                <h2>Isikan data diri anda dengan lengkap!!!</h2>
-                <hr>
-                <input type="text" id="fullname" name="fullname" placeholder="Masukan Nama" required>
-                <input type="email" id="email" name="email" placeholder="Masukan Email" required>
-                <input type="text" id="telepon" name="telepon" placeholder="Masukan Nomer Telepon" required>
-                <input type="password" id="password" name="password" placeholder="Masukan Password" required>
-                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Konfirmasi Password" required>
-                <button type="submit" name="register">Register</button>
-            </form>
-        </div>
-    </div>
-</body>
-
-</html>
+<form method="post" class="form kartu sempit">
+    <h1>Buat Akun</h1>
+    <?= csrf_field() ?>
+    <label for="fullname">Nama</label>
+    <input type="text" id="fullname" name="fullname" maxlength="100" required value="<?= e($data['fullname']) ?>">
+    <?= $salah('fullname') ?>
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required value="<?= e($data['email']) ?>">
+    <?= $salah('email') ?>
+    <label for="telepon">Nomor telepon</label>
+    <input type="tel" id="telepon" name="telepon" required value="<?= e($data['telepon']) ?>">
+    <?= $salah('telepon') ?>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" minlength="8" required autocomplete="new-password">
+    <?= $salah('password') ?>
+    <label for="confirmPassword">Konfirmasi password</label>
+    <input type="password" id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
+    <?= $salah('confirmPassword') ?>
+    <button type="submit" class="btn">Daftar</button>
+    <p>Sudah punya akun? <a href="login.php">Masuk</a></p>
+</form>
+<?php halaman_akhir(); ?>
