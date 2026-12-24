@@ -82,6 +82,14 @@ halaman_awal('Antrian saya', 'informasi');
         <?php endif; ?>
     </div>
 
+    <?php if ($dok = dokumen_tersedia((int) $dipilih['id'])): ?>
+        <div class="aksi tanpa-cetak" style="margin-top:12px">
+            <?php foreach ($dok as $jenis => $label): ?>
+                <a class="btn btn-garis" href="../Cetak/cetak.php?jenis=<?= $jenis ?>&amp;id=<?= (int) $dipilih['id'] ?>"><?= $label ?></a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
     <section class="tanpa-cetak bagian" aria-labelledby="judul-riwayat">
         <h2 id="judul-riwayat">Riwayat pendaftaran</h2>
         <div class="tabel" tabindex="0" role="region" aria-labelledby="judul-riwayat">

@@ -5,7 +5,10 @@
 | Peran | Hak akses |
 |---|---|
 | Pasien | Mendaftar, melihat karcis dan riwayat, membatalkan antrian, mengubah profil |
-| Petugas | Mendaftarkan pasien di loket, memproses antrian, mengisi rekam medik, melihat dan mengunduh laporan |
+| Dokter | Memanggil pasiennya sendiri, mencatat pemeriksaan, menulis resep dan rujukan |
+| Kasir | Mencatat pembayaran dan mencetak struk |
+| Apoteker | Mengelola obat dan stok, menyerahkan obat |
+| Petugas | Administrasi: mendaftarkan pasien di loket, memproses antrian, mengisi rekam medik, melihat dan mengunduh laporan |
 | Admin | Seluruh hak petugas, ditambah mengelola poliklinik, dokter, jadwal, hari libur, dan akun |
 
 ## Alur pasien
@@ -14,6 +17,21 @@
 2. Sistem menampilkan jadwal dokter beserta sisa kuota.
 3. Pasien memilih dokter dan mengisi biodata.
 4. Sistem memberikan nomor antrian dan perkiraan jam dilayani.
+
+## Alur pelayanan
+
+1. Petugas atau pasien mendaftar.
+2. Dokter memanggil pasien, memeriksa, lalu menyimpan diagnosis, resep, dan rujukan.
+3. Kasir mencatat pembayaran. Total = tarif poli + biaya tindakan + harga obat.
+4. Apoteker menyerahkan obat setelah lunas. Stok berkurang pada saat itu.
+
+| Dokumen | Dapat dicetak oleh |
+|---|---|
+| Struk | Pasien pemilik, kasir, admin |
+| Resep | Pasien pemilik, dokter pemeriksa, apoteker, admin |
+| Rujukan | Pasien pemilik, dokter pemeriksa, petugas, admin |
+
+Pembayaran hanya dicatat (tunai, transfer, atau QRIS yang diverifikasi kasir). Aplikasi tidak memproses uang.
 
 ## Aturan pendaftaran
 
@@ -37,7 +55,7 @@ Perkiraan jam = jam mulai praktik + (jumlah antrian sebelumnya pada jadwal yang 
 | Dipanggil | Tidak hadir | Petugas |
 | Tidak hadir | Menunggu | Petugas |
 
-Pemanggilan dan penyelesaian hanya berlaku pada tanggal kunjungan. Memanggil nomor baru otomatis menyelesaikan nomor yang sedang dipanggil di poliklinik yang sama.
+Pemanggilan dan penyelesaian hanya berlaku pada tanggal kunjungan. Memanggil nomor baru dari halaman petugas otomatis menyelesaikan nomor yang sedang dipanggil pada sesi dokter yang sama. Dokter harus menyimpan pemeriksaan sebelum memanggil berikutnya.
 
 ## Keamanan
 
@@ -53,9 +71,10 @@ Pemanggilan dan penyelesaian hanya berlaku pada tanggal kunjungan. Memanggil nom
 | Berkas | Isi |
 |---|---|
 | `Source/includes/antrian.php` | Aturan bisnis |
+| `Source/includes/layanan.php` | Pemeriksaan, pembayaran, obat, dan hak cetak |
 | `Source/includes/app.php` | Sesi, hak akses, dan fungsi bantu |
 | `tests/logika.php` | Uji aturan bisnis (`php tests/logika.php`) |
 
 ## Di luar cakupan
 
-Pembayaran, integrasi BPJS, notifikasi WhatsApp atau email, dan reset password lewat email memerlukan akun layanan pihak ketiga, sehingga belum dibuat.
+Payment gateway, integrasi BPJS, notifikasi WhatsApp atau email, dan reset password lewat email memerlukan akun layanan pihak ketiga, sehingga belum dibuat.

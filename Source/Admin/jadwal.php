@@ -52,6 +52,13 @@ function simpan_master(string $aksi): string
         case 'hapus_libur':
             mysqli_execute_query(db(), 'DELETE FROM tbl_libur WHERE tanggal = ?', [input('tanggal')]);
             return 'Hari libur dihapus.';
+        case 'tarif':
+            $tarif = input('tarif');
+            if (!ctype_digit($tarif) || (int) $tarif > 100000000) {
+                throw new AturanDilanggar('Tarif berupa angka rupiah tanpa titik.');
+            }
+            mysqli_execute_query(db(), 'UPDATE tbl_poli SET tarif = ? WHERE id = ?', [(int) $tarif, $id]);
+            return 'Tarif konsultasi disimpan.';
         case 'status_poli':
             mysqli_execute_query(db(), 'UPDATE tbl_poli SET aktif = 1 - aktif WHERE id = ?', [$id]);
             return 'Status poliklinik diubah.';
@@ -143,8 +150,8 @@ halaman_awal('Kelola jadwal', 'master');
             <button type="submit" class="btn">Tambah poliklinik</button>
         </form>
         <div class="tabel" tabindex="0" role="region" aria-label="Daftar poliklinik"><table>
-            <thead><tr><th scope="col">Kode</th><th scope="col">Nama</th><th scope="col">Tindakan</th></tr></thead>
-            <tbody><?php foreach ($poli as $p): ?><tr><td><?= e($p['kode']) ?></td><td><?= e($p['nama']) ?></td><td><?= sakelar('status_poli', $p) ?></td></tr><?php endforeach; ?></tbody>
+            <thead><tr><th scope="col">Kode</th><th scope="col">Nama</th><th scope="col">Tarif konsultasi</th><th scope="col">Tindakan</th></tr></thead>
+            <tbody><?php foreach ($poli as $p): ?><tr><td><?= e($p['kode']) ?></td><td><?= e($p['nama']) ?></td><td><form method="post" class="aksi"><?= csrf_field() ?><input type="hidden" name="aksi" value="tarif"><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><input type="number" name="tarif" min="0" value="<?= (int) $p['tarif'] ?>" class="input-kecil" aria-label="Tarif <?= e($p['nama']) ?>"><button type="submit" class="btn btn-kecil btn-garis">Simpan</button></form></td><td><?= sakelar('status_poli', $p) ?></td></tr><?php endforeach; ?></tbody>
         </table></div>
     </section>
 

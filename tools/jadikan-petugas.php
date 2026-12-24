@@ -1,5 +1,5 @@
 <?php
-// Jalankan dari terminal: php tools/jadikan-petugas.php email@contoh.com [petugas|admin]
+// Jalankan dari terminal: php tools/jadikan-petugas.php email@contoh.com [petugas|dokter|kasir|apoteker|admin]
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
@@ -8,8 +8,8 @@ require __DIR__ . '/../Source/includes/app.php';
 
 $email = $argv[1] ?? '';
 $peran = $argv[2] ?? 'petugas';
-if (!in_array($peran, ['petugas', 'admin'], true)) {
-    fwrite(STDERR, "Peran harus petugas atau admin.\n");
+if ($peran === 'pasien' || !in_array($peran, PERAN, true)) {
+    fwrite(STDERR, "Peran harus petugas, dokter, kasir, apoteker, atau admin.\n");
     exit(1);
 }
 $user = baris('SELECT id FROM tbl_user WHERE email = ?', [$email]);

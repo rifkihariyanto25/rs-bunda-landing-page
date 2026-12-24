@@ -15,6 +15,12 @@ const BATAS_HARI = 30; // Pendaftaran dibuka sampai 30 hari ke depan.
 const HARI = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const BATAS_DIAM = 3600; // Sesi berakhir setelah 1 jam tanpa aktivitas.
 const BATAS_GAGAL_LOGIN = 5; // per 15 menit untuk satu email dan alamat IP
+const PERAN = ['pasien', 'petugas', 'dokter', 'kasir', 'apoteker', 'admin'];
+const HALAMAN_PERAN = [
+    'petugas' => '../Admin/antrian.php', 'admin' => '../Admin/antrian.php', 'dokter' => '../Dokter/antrian.php',
+    'kasir' => '../Kasir/kasir.php', 'apoteker' => '../Farmasi/farmasi.php', 'pasien' => '../Pendaftaran/formpendaftaran.php',
+];
+const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS'];
 
 // Nilai bawaan sesuai XAMPP. Di server lain, atur lewat environment variable.
 function db(): mysqli
@@ -102,6 +108,22 @@ function wajib_admin(): array
     return $user;
 }
 
+// Halaman untuk peran tertentu. Admin selalu diizinkan.
+function wajib_peran(string ...$peran): array
+{
+    $user = wajib_login();
+    if ($user['peran'] !== 'admin' && !in_array($user['peran'], $peran, true)) {
+        http_response_code(403);
+        die('Anda tidak memiliki akses ke halaman ini.');
+    }
+    return $user;
+}
+
+function rupiah(int $nilai): string
+{
+    return 'Rp' . number_format($nilai, 0, ',', '.');
+}
+
 // Membaca parameter GET berupa teks. Nilai selain teks dianggap kosong.
 function ambil(string $nama): string
 {
@@ -119,7 +141,7 @@ function masuk(int $id, string $peran = 'pasien'): void
     if (preg_match('#^/(?![/\\\\])#', $tujuan)) {
         redirect($tujuan);
     }
-    redirect($peran !== 'pasien' ? '../Admin/antrian.php' : '../Pendaftaran/formpendaftaran.php');
+    redirect(HALAMAN_PERAN[$peran] ?? HALAMAN_PERAN['pasien']);
 }
 
 function csrf_field(): string
@@ -164,3 +186,4 @@ function format_tanggal(string $t): string
 }
 
 require_once __DIR__ . '/antrian.php';
+require_once __DIR__ . '/layanan.php';

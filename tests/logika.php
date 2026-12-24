@@ -90,6 +90,36 @@ cek('praktik berikutnya setelah jam selesai', praktik_berikutnya($senin, [], new
 cek('praktik berikutnya melewati libur', praktik_berikutnya($senin, ['2030-01-07'], new DateTime('2030-01-07 09:00')) === '2030-01-14');
 cek('inisial tanpa gelar', inisial('dr. Contoh Ayu, Sp.M') === 'CA');
 
+// Pemeriksaan, pembayaran, dan obat.
+$q("INSERT INTO tbl_user (fullname, email, telepon, password, peran) VALUES ('D','d@x.test','0','-','dokter'), ('E','e@x.test','0','-','dokter')");
+$q("UPDATE tbl_dokter SET user_id = 2 WHERE id = 1");
+$q("UPDATE tbl_poli SET tarif = 50000 WHERE kode = 'C'");
+$q("INSERT INTO tbl_obat (nama, satuan, harga, stok) VALUES ('Uji', 'tablet', 1000, 5)");
+$q("UPDATE tbl_jadwal SET kuota = 20");
+$p = $daftar('Eko');
+$isi = ['keluhan' => 'k', 'diagnosis' => 'd', 'tindakan' => '', 'biaya_tindakan' => 10000, 'rujukan_tujuan' => '', 'rujukan_alasan' => ''];
+$resep = [['obat_id' => 1, 'jumlah' => 3, 'aturan' => '3x1']];
+cek('periksa sebelum dipanggil ditolak', ditolak(fn () => simpan_pemeriksaan(2, $p, $isi, $resep), 'sedang dipanggil'));
+ubah_status($p, 'dipanggil');
+cek('akun tanpa data dokter ditolak', ditolak(fn () => simpan_pemeriksaan(3, $p, $isi, $resep), 'belum dihubungkan'));
+cek('resep tidak lengkap ditolak', ditolak(fn () => simpan_pemeriksaan(2, $p, $isi, [['obat_id' => 1, 'jumlah' => 0, 'aturan' => '']]), 'baris resep'));
+cek('kegagalan tidak menyisakan data', !baris('SELECT 1 AS a FROM tbl_pemeriksaan') && $status($p) === 'dipanggil');
+simpan_pemeriksaan(2, $p, $isi, $resep);
+cek('pemeriksaan menyelesaikan antrian', $status($p) === 'selesai');
+cek('total tagihan 63000', tagihan($p)['total'] === 63000);
+cek('obat sebelum lunas ditolak', ditolak(fn () => serahkan_obat(tagihan($p)['pemeriksaan_id']), 'setelah tagihan'));
+cek('uang kurang ditolak', ditolak(fn () => bayar($p, 'tunai', 60000, 63000, 1), 'kurang'));
+cek('total berubah ditolak', ditolak(fn () => bayar($p, 'tunai', 70000, 1, 1), 'berubah'));
+bayar($p, 'tunai', 70000, 63000, 1);
+cek('bayar dua kali ditolak', ditolak(fn () => bayar($p, 'tunai', 70000, 63000, 1), 'sudah dibayar'));
+serahkan_obat(tagihan($p)['pemeriksaan_id']);
+cek('stok berkurang', (int) baris('SELECT stok FROM tbl_obat')['stok'] === 2);
+cek('serah dua kali ditolak', ditolak(fn () => serahkan_obat(tagihan($p)['pemeriksaan_id']), 'sudah diserahkan'));
+$pd = $data($p);
+cek('hak cetak', boleh_cetak('struk', $pd, ['peran' => 'pasien', 'id' => 1]) && !boleh_cetak('struk', $pd, ['peran' => 'pasien', 'id' => 9])
+    && !boleh_cetak('rujukan', $pd, ['peran' => 'kasir', 'id' => 9]) && !boleh_cetak('resep', $pd, ['peran' => 'dokter', 'id' => 3])
+    && boleh_cetak('resep', $pd, ['peran' => 'dokter', 'id' => 2]) && !boleh_cetak('lain', $pd, ['peran' => 'admin', 'id' => 1]));
+
 mysqli_query($server, "DROP DATABASE $nama");
 echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
 exit($gagal ? 1 : 0);

@@ -196,18 +196,18 @@ function ubah_status(int $id, string $tujuan, ?string $hariIni = null): void
 {
     $hariIni ??= date('Y-m-d');
     dengan_kunci(function () use ($id, $tujuan, $hariIni) {
-        $p = baris('SELECT poliklinik, tanggal_layanan, status FROM tbl_pendaftaran WHERE id = ?', [$id]);
+        $p = baris('SELECT jadwal_id, poliklinik, tanggal_layanan, status FROM tbl_pendaftaran WHERE id = ?', [$id]);
         if (!$p || !in_array($tujuan, TRANSISI[$p['status']], true)) {
             throw new AturanDilanggar('Status sudah berubah. Periksa daftar terbaru.');
         }
         if ($tujuan !== 'batal' && $p['tanggal_layanan'] !== $hariIni) {
             throw new AturanDilanggar('Antrian hanya dapat diproses pada tanggal kunjungannya.');
         }
-        // Satu poliklinik hanya memanggil satu nomor pada satu waktu.
+        // Setiap sesi dokter hanya memanggil satu nomor pada satu waktu.
         if ($tujuan === 'dipanggil') {
             mysqli_execute_query(db(),
-                "UPDATE tbl_pendaftaran SET status = 'selesai' WHERE poliklinik = ? AND tanggal_layanan = ? AND status = 'dipanggil'",
-                [$p['poliklinik'], $p['tanggal_layanan']]);
+                "UPDATE tbl_pendaftaran SET status = 'selesai' WHERE poliklinik = ? AND tanggal_layanan = ? AND jadwal_id <=> ? AND status = 'dipanggil'",
+                [$p['poliklinik'], $p['tanggal_layanan'], $p['jadwal_id']]);
         }
         mysqli_execute_query(db(), 'UPDATE tbl_pendaftaran SET status = ? WHERE id = ?', [$tujuan, $id]);
     });

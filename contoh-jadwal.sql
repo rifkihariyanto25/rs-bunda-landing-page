@@ -101,3 +101,8 @@ INSERT INTO tbl_jadwal (dokter_id, hari, jam_mulai, jam_selesai, kuota, menit_pe
   SELECT d.id, h.hari, '13:00', '17:00', 20, 12 FROM tbl_dokter d
   CROSS JOIN (SELECT 2 AS hari UNION SELECT 4 UNION SELECT 6) h
   WHERE d.nama = 'dr. Contoh Raka, Sp.P' AND NOT EXISTS (SELECT 1 FROM tbl_jadwal j WHERE j.dokter_id = d.id);
+
+-- Tarif dan obat contoh (FIKTIF).
+UPDATE tbl_poli SET tarif = 100000 WHERE tarif = 0;
+INSERT IGNORE INTO tbl_obat (nama, satuan, harga, stok) VALUES
+  ('Obat Contoh A', 'tablet', 1000, 500), ('Obat Contoh B', 'kapsul', 2500, 300), ('Obat Contoh C', 'botol', 15000, 50);

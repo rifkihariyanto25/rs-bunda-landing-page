@@ -6,16 +6,27 @@ function halaman_awal(string $judul, string $aktif = ''): void
 {
     $user = pengguna();
     $menu = ['beranda' => ['../Beranda/index.php', 'Beranda'], 'jadwal' => ['../Jadwal/jadwal.php', 'Dokter']];
+    $peran = $user['peran'] ?? 'pasien';
     if (petugas($user)) {
         $menu['petugas'] = ['../Admin/antrian.php', 'Antrian'];
         $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar di loket'];
         $menu['informasi'] = ['../Informasi-page/informasi.php', 'Karcis loket'];
         $menu['laporan'] = ['../Admin/laporan.php', 'Laporan'];
-        if ($user['peran'] === 'admin') {
-            $menu['master'] = ['../Admin/jadwal.php', 'Kelola jadwal'];
-            $menu['pengguna'] = ['../Admin/pengguna.php', 'Pengguna'];
-        }
-    } else {
+    }
+    if ($peran === 'dokter') {
+        $menu['periksa'] = ['../Dokter/antrian.php', 'Pasien saya'];
+    }
+    if ($peran === 'kasir' || $peran === 'admin') {
+        $menu['kasir'] = ['../Kasir/kasir.php', 'Kasir'];
+    }
+    if ($peran === 'apoteker' || $peran === 'admin') {
+        $menu['farmasi'] = ['../Farmasi/farmasi.php', 'Farmasi'];
+    }
+    if ($peran === 'admin') {
+        $menu['master'] = ['../Admin/jadwal.php', 'Kelola jadwal'];
+        $menu['pengguna'] = ['../Admin/pengguna.php', 'Pengguna'];
+    }
+    if ($peran === 'pasien') {
         $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar berobat'];
         $menu['informasi'] = ['../Informasi-page/informasi.php', 'Antrian saya'];
     }

@@ -24,6 +24,10 @@ $rekap = semua(
     [$dari, $sampai]
 );
 
+$uang = semua(
+    'SELECT metode, COUNT(*) AS n, SUM(total) AS total FROM tbl_pembayaran WHERE DATE(dibayar) BETWEEN ? AND ? GROUP BY metode', [$dari, $sampai]
+);
+
 halaman_awal('Laporan', 'laporan');
 ?>
 <div class="wadah">
@@ -47,6 +51,15 @@ halaman_awal('Laporan', 'laporan');
             </tbody>
         </table>
     </div>
+<?php endif; ?>
+<?php if ($uang): ?>
+    <section class="blok">
+        <h2>Penerimaan kasir</h2>
+        <dl class="rinci">
+            <?php foreach ($uang as $u): ?><dt><?= e(METODE[$u['metode']]) ?> (<?= (int) $u['n'] ?> transaksi)</dt><dd><?= rupiah((int) $u['total']) ?></dd><?php endforeach; ?>
+            <dt>Total</dt><dd><strong><?= rupiah((int) array_sum(array_column($uang, 'total'))) ?></strong></dd>
+        </dl>
+    </section>
 <?php endif; ?>
 </div>
 <?php halaman_akhir(); ?>

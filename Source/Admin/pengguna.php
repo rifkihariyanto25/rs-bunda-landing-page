@@ -8,10 +8,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $peran = input('peran');
     if ($id === (int) $admin['id']) {
         flash('Anda tidak dapat mengubah akun sendiri.');
-    } elseif (!in_array($peran, ['pasien', 'petugas', 'admin'], true)) {
+    } elseif (!in_array($peran, PERAN, true)) {
         flash('Peran tidak dikenal.');
     } else {
         mysqli_execute_query(db(), 'UPDATE tbl_user SET peran = ?, aktif = ? WHERE id = ?', [$peran, input('aktif') === '1' ? 1 : 0, $id]);
+        // Akun dokter dihubungkan dengan satu data dokter.
+        mysqli_execute_query(db(), 'UPDATE tbl_dokter SET user_id = NULL WHERE user_id = ?', [$id]);
+        if ($peran === 'dokter' && (int) input('dokter_id')) {
+            mysqli_execute_query(db(), 'UPDATE tbl_dokter SET user_id = ? WHERE id = ? AND user_id IS NULL', [$id, (int) input('dokter_id')]);
+        }
         flash('Akun diperbarui.');
     }
     redirect('pengguna.php?' . http_build_query(['cari' => ambil('cari')]));
@@ -20,6 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $cari = ambil('cari');
 $pola = '%' . addcslashes($cari, '%_\\') . '%';
 $daftar = semua('SELECT id, fullname, email, peran, aktif FROM tbl_user WHERE fullname LIKE ? OR email LIKE ? ORDER BY peran DESC, fullname LIMIT 100', [$pola, $pola]);
+
+$dokter = semua('SELECT id, nama, user_id FROM tbl_dokter WHERE aktif = 1 ORDER BY nama');
 
 halaman_awal('Pengguna', 'pengguna');
 ?>
@@ -37,7 +44,13 @@ halaman_awal('Pengguna', 'pengguna');
                 <?php if ((int) $u['id'] === (int) $admin['id']): ?>Admin (akun Anda)
                 <?php else: ?>
                     <form method="post" class="aksi"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                        <select name="peran" class="input-kecil" aria-label="Peran <?= e($u['fullname']) ?>"><?php foreach (['pasien', 'petugas', 'admin'] as $p): ?><option<?= $u['peran'] === $p ? ' selected' : '' ?>><?= $p ?></option><?php endforeach; ?></select>
+                        <select name="peran" class="input-kecil" aria-label="Peran <?= e($u['fullname']) ?>"><?php foreach (PERAN as $p): ?><option<?= $u['peran'] === $p ? ' selected' : '' ?>><?= $p ?></option><?php endforeach; ?></select>
+                        <select name="dokter_id" class="input-kecil" aria-label="Data dokter untuk <?= e($u['fullname']) ?>">
+                            <option value="0">bukan dokter</option>
+                            <?php foreach ($dokter as $d): if ($d['user_id'] === null || (int) $d['user_id'] === (int) $u['id']): ?>
+                                <option value="<?= (int) $d['id'] ?>"<?= (int) $d['user_id'] === (int) $u['id'] ? ' selected' : '' ?>><?= e($d['nama']) ?></option>
+                            <?php endif; endforeach; ?>
+                        </select>
                         <select name="aktif" class="input-kecil" aria-label="Status <?= e($u['fullname']) ?>"><option value="1">aktif</option><option value="0"<?= $u['aktif'] ? '' : ' selected' ?>>nonaktif</option></select>
                         <button type="submit" class="btn btn-kecil btn-garis">Simpan</button>
                     </form>

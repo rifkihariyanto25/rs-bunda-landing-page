@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS tbl_user (
   email VARCHAR(150) NOT NULL UNIQUE,
   telepon VARCHAR(20) NOT NULL,
   password VARCHAR(255) NOT NULL,
-  peran ENUM('pasien','petugas','admin') NOT NULL DEFAULT 'pasien',
+  peran ENUM('pasien','petugas','dokter','kasir','apoteker','admin') NOT NULL DEFAULT 'pasien',
   aktif TINYINT(1) NOT NULL DEFAULT 1
 );
 
@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS tbl_poli (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(30) NOT NULL UNIQUE,
   kode VARCHAR(2) NOT NULL UNIQUE,
+  tarif INT UNSIGNED NOT NULL DEFAULT 0,
   aktif TINYINT(1) NOT NULL DEFAULT 1
 );
 
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS tbl_dokter (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(100) NOT NULL,
   poli_id INT NOT NULL,
+  user_id INT NULL UNIQUE,
   aktif TINYINT(1) NOT NULL DEFAULT 1,
   FOREIGN KEY (poli_id) REFERENCES tbl_poli(id)
 );
@@ -74,3 +76,51 @@ CREATE TABLE IF NOT EXISTS tbl_percobaan_login (
 INSERT IGNORE INTO tbl_poli (nama, kode) VALUES
   ('Poli Mata','A'), ('Poli Dalam','B'), ('Poli THT','C'), ('Poli Jantung','D'),
   ('Poli Kandungan','E'), ('Poli Anak','F'), ('Poli Bedah','G'), ('Poli Paru','H');
+
+CREATE TABLE IF NOT EXISTS tbl_obat (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nama VARCHAR(100) NOT NULL UNIQUE,
+  satuan VARCHAR(20) NOT NULL,
+  harga INT UNSIGNED NOT NULL,
+  stok INT UNSIGNED NOT NULL DEFAULT 0,
+  aktif TINYINT(1) NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS tbl_pemeriksaan (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pendaftaran_id INT NOT NULL UNIQUE,
+  dokter_user_id INT NOT NULL,
+  keluhan TEXT NOT NULL,
+  diagnosis TEXT NOT NULL,
+  tindakan TEXT NOT NULL,
+  biaya_tindakan INT UNSIGNED NOT NULL DEFAULT 0,
+  rujukan_tujuan VARCHAR(150) NOT NULL DEFAULT '',
+  rujukan_alasan VARCHAR(500) NOT NULL DEFAULT '',
+  dibuat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  obat_diserahkan DATETIME NULL
+);
+
+CREATE TABLE IF NOT EXISTS tbl_resep (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pemeriksaan_id INT NOT NULL,
+  obat_id INT NOT NULL,
+  nama_obat VARCHAR(100) NOT NULL,
+  satuan VARCHAR(20) NOT NULL,
+  harga INT UNSIGNED NOT NULL,
+  jumlah SMALLINT UNSIGNED NOT NULL,
+  aturan_pakai VARCHAR(100) NOT NULL,
+  INDEX (pemeriksaan_id)
+);
+
+CREATE TABLE IF NOT EXISTS tbl_pembayaran (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pendaftaran_id INT NOT NULL UNIQUE,
+  biaya_konsultasi INT UNSIGNED NOT NULL,
+  biaya_tindakan INT UNSIGNED NOT NULL,
+  biaya_obat INT UNSIGNED NOT NULL,
+  total INT UNSIGNED NOT NULL,
+  metode ENUM('tunai','transfer','qris') NOT NULL,
+  diterima INT UNSIGNED NOT NULL,
+  kasir_id INT NOT NULL,
+  dibayar DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
