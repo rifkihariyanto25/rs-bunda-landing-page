@@ -142,6 +142,28 @@ function validasi_pasien(array $d): array
     return $err;
 }
 
+// Mencari atau membuat data induk pasien. Nomor rekam medik dibuat otomatis.
+// Harus dipanggil di bawah dengan_kunci() agar tidak ada data ganda.
+function data_induk(array $d): array
+{
+    if ($d['rekam_medik'] !== '') {
+        $p = baris('SELECT * FROM tbl_pasien WHERE no_rm = ? AND tanggal_lahir = ?', [$d['rekam_medik'], $d['tanggal_lahir']]);
+        if (!$p) {
+            throw new AturanDilanggar('Nomor rekam medik tidak cocok dengan tanggal lahir.');
+        }
+        return $p;
+    }
+    $p = baris('SELECT * FROM tbl_pasien WHERE nama = ? AND tanggal_lahir = ? AND telepon = ?', [$d['nama'], $d['tanggal_lahir'], $d['telepon']]);
+    if ($p) {
+        return $p;
+    }
+    mysqli_execute_query(db(), 'INSERT INTO tbl_pasien (nama, tanggal_lahir, telepon, alamat) VALUES (?, ?, ?, ?)',
+        [$d['nama'], $d['tanggal_lahir'], $d['telepon'], $d['alamat']]);
+    $id = mysqli_insert_id(db());
+    mysqli_execute_query(db(), 'UPDATE tbl_pasien SET no_rm = ? WHERE id = ?', [sprintf('RM%06d', $id), $id]);
+    return baris('SELECT * FROM tbl_pasien WHERE id = ?', [$id]);
+}
+
 // Membuat pendaftaran dan nomor antrian. Mengembalikan id pendaftaran.
 function daftar_antrian(int $userId, array $d, string $poli, string $tanggal, int $jadwalId, ?DateTimeInterface $kini = null): int
 {
@@ -167,13 +189,17 @@ function daftar_antrian(int $userId, array $d, string $poli, string $tanggal, in
             'SELECT COALESCE(MAX(nomor_antrian), 0) + 1 AS n FROM tbl_pendaftaran WHERE tanggal_layanan = ? AND poliklinik = ?',
             [$tanggal, $poli]
         )['n'];
+        $pasien = data_induk($d);
+        $d['rekam_medik'] = $pasien['no_rm'];
         mysqli_execute_query(db(),
-            'INSERT INTO tbl_pendaftaran (user_id, nama, rekam_medik, tanggal_lahir, telepon, alamat, jenis_pendaftaran, poliklinik, tanggal_layanan, nomor_antrian, jadwal_id, dokter)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO tbl_pendaftaran (user_id, nama, rekam_medik, tanggal_lahir, telepon, alamat, jenis_pendaftaran, poliklinik, tanggal_layanan, nomor_antrian, jadwal_id, dokter, pasien_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$userId, $d['nama'], $d['rekam_medik'], $d['tanggal_lahir'], $d['telepon'], $d['alamat'], $d['jenis_pendaftaran'],
-                $poli, $tanggal, $nomor, $jadwalId, $jadwal['dokter']]
+                $poli, $tanggal, $nomor, $jadwalId, $jadwal['dokter'], $pasien['id']]
         );
-        return mysqli_insert_id(db());
+        $id = mysqli_insert_id(db());
+        catat('pendaftaran', $pasien['no_rm'] . ' ke ' . $poli);
+        return $id;
     });
 }
 
@@ -210,6 +236,7 @@ function ubah_status(int $id, string $tujuan, ?string $hariIni = null): void
                 [$p['poliklinik'], $p['tanggal_layanan'], $p['jadwal_id']]);
         }
         mysqli_execute_query(db(), 'UPDATE tbl_pendaftaran SET status = ? WHERE id = ?', [$tujuan, $id]);
+        catat('status antrian', 'pendaftaran ' . $id . ' ke ' . $tujuan);
     });
 }
 

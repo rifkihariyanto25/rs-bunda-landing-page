@@ -2,9 +2,9 @@
 -- Aman diimpor lebih dari sekali.
 USE dbbunda;
 ALTER TABLE tbl_user
-  ADD COLUMN IF NOT EXISTS peran ENUM('pasien','petugas','dokter','kasir','apoteker','admin') NOT NULL DEFAULT 'pasien',
+  ADD COLUMN IF NOT EXISTS peran ENUM('pasien','petugas','dokter','kasir','apoteker','perawat','lab','admin','superadmin') NOT NULL DEFAULT 'pasien',
   ADD COLUMN IF NOT EXISTS aktif TINYINT(1) NOT NULL DEFAULT 1;
-ALTER TABLE tbl_user MODIFY peran ENUM('pasien','petugas','dokter','kasir','apoteker','admin') NOT NULL DEFAULT 'pasien';
+ALTER TABLE tbl_user MODIFY peran ENUM('pasien','petugas','dokter','kasir','apoteker','perawat','lab','admin','superadmin') NOT NULL DEFAULT 'pasien';
 ALTER TABLE tbl_pendaftaran
   ADD COLUMN IF NOT EXISTS status ENUM('menunggu','dipanggil','selesai','tidak_hadir','batal') NOT NULL DEFAULT 'menunggu' AFTER nomor_antrian,
   ADD COLUMN IF NOT EXISTS jadwal_id INT NULL,
@@ -103,3 +103,49 @@ CREATE TABLE IF NOT EXISTS tbl_pembayaran (
   kasir_id INT NOT NULL,
   dibayar DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE tbl_pendaftaran ADD COLUMN IF NOT EXISTS pasien_id INT NULL;
+
+-- Tahap 1: audit, data induk pasien, dan triase.
+CREATE TABLE IF NOT EXISTS tbl_audit (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  user_id INT NULL,
+  nama VARCHAR(100) NOT NULL,
+  aksi VARCHAR(50) NOT NULL,
+  detail VARCHAR(255) NOT NULL DEFAULT '',
+  ip VARCHAR(45) NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS tbl_pasien (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  no_rm VARCHAR(20) NULL UNIQUE,
+  nama VARCHAR(100) NOT NULL,
+  tanggal_lahir DATE NOT NULL,
+  telepon VARCHAR(20) NOT NULL,
+  alamat VARCHAR(255) NOT NULL DEFAULT '',
+  alergi VARCHAR(255) NOT NULL DEFAULT '',
+  dibuat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (nama, tanggal_lahir)
+);
+CREATE TABLE IF NOT EXISTS tbl_triase (
+  pendaftaran_id INT PRIMARY KEY,
+  sistolik SMALLINT UNSIGNED NOT NULL,
+  diastolik SMALLINT UNSIGNED NOT NULL,
+  nadi SMALLINT UNSIGNED NOT NULL,
+  suhu DECIMAL(4,1) NOT NULL,
+  napas SMALLINT UNSIGNED NOT NULL,
+  saturasi SMALLINT UNSIGNED NOT NULL,
+  berat DECIMAL(5,1) NOT NULL,
+  tinggi DECIMAL(5,1) NOT NULL,
+  keluhan VARCHAR(500) NOT NULL,
+  perawat_id INT NOT NULL,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Membentuk data induk pasien dari pendaftaran lama.
+INSERT INTO tbl_pasien (nama, tanggal_lahir, telepon, alamat)
+  SELECT x.nama, x.tanggal_lahir, x.telepon, MAX(x.alamat) FROM tbl_pendaftaran x
+  WHERE x.pasien_id IS NULL AND NOT EXISTS (SELECT 1 FROM tbl_pasien p WHERE p.nama = x.nama AND p.tanggal_lahir = x.tanggal_lahir AND p.telepon = x.telepon)
+  GROUP BY x.nama, x.tanggal_lahir, x.telepon;
+UPDATE tbl_pasien SET no_rm = CONCAT('RM', LPAD(id, 6, '0')) WHERE no_rm IS NULL;
+UPDATE tbl_pendaftaran x JOIN tbl_pasien p ON p.nama = x.nama AND p.tanggal_lahir = x.tanggal_lahir AND p.telepon = x.telepon
+  SET x.pasien_id = p.id, x.rekam_medik = p.no_rm WHERE x.pasien_id IS NULL;

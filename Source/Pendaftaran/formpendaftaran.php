@@ -122,7 +122,7 @@ halaman_awal($loket ? 'Daftar di loket' : 'Daftar berobat', 'pendaftaran');
                 <?php foreach (JENIS_PENDAFTARAN as $o): ?><option<?= $data['jenis_pendaftaran'] === $o ? ' selected' : '' ?>><?= e($o) ?></option><?php endforeach; ?>
             </select>
             <?= $salah('jenis_pendaftaran') ?>
-            <div id="grup-rekam"><?php $isian('rekam_medik', 'Nomor rekam medik (pasien lama)', 'text', 'maxlength="20"'); ?></div>
+            <div id="grup-rekam"><?php $isian('rekam_medik', 'Nomor rekam medik (pasien lama, contoh RM000001)', 'text', 'maxlength="20"'); ?></div>
         </fieldset>
         <button type="submit" class="btn">Ambil nomor antrian</button>
         <?php else: ?>

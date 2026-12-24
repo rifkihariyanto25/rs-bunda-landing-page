@@ -68,6 +68,7 @@ function simpan_pemeriksaan(int $userId, int $pendaftaranId, array $isi, array $
                 [$pemeriksaanId, $obat['id'], $obat['nama'], $obat['satuan'], $obat['harga'], $r['jumlah'], $r['aturan']]);
         }
         mysqli_execute_query(db(), "UPDATE tbl_pendaftaran SET status = 'selesai' WHERE id = ?", [$pendaftaranId]);
+        catat('pemeriksaan', 'pendaftaran ' . $pendaftaranId);
     });
 }
 
@@ -123,6 +124,7 @@ function bayar(int $pendaftaranId, string $metode, int $diterima, int $totalDili
         mysqli_execute_query(db(),
             'INSERT INTO tbl_pembayaran (pendaftaran_id, biaya_konsultasi, biaya_tindakan, biaya_obat, total, metode, diterima, kasir_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [$pendaftaranId, $t['biaya_konsultasi'], $t['biaya_tindakan'], $t['biaya_obat'], $t['total'], $metode, $terima, $kasirId]);
+        catat('pembayaran', 'pendaftaran ' . $pendaftaranId . ', ' . rupiah($t['total']));
     });
 }
 
@@ -145,6 +147,7 @@ function serahkan_obat(int $pemeriksaanId): void
             }
         }
         mysqli_execute_query(db(), 'UPDATE tbl_pemeriksaan SET obat_diserahkan = NOW() WHERE id = ?', [$pemeriksaanId]);
+        catat('serah obat', 'pemeriksaan ' . $pemeriksaanId);
     });
 }
 
@@ -155,7 +158,7 @@ function boleh_cetak(string $jenis, array $pendaftaran, array $user): bool
     if ($peran === null) {
         return false;
     }
-    if ($user['peran'] === 'admin' || in_array($user['peran'], $peran, true)) {
+    if (adalah_admin($user) || in_array($user['peran'], $peran, true)) {
         return true;
     }
     if ($user['peran'] === 'pasien') {

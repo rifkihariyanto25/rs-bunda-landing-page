@@ -120,6 +120,12 @@ cek('hak cetak', boleh_cetak('struk', $pd, ['peran' => 'pasien', 'id' => 1]) && 
     && !boleh_cetak('rujukan', $pd, ['peran' => 'kasir', 'id' => 9]) && !boleh_cetak('resep', $pd, ['peran' => 'dokter', 'id' => 3])
     && boleh_cetak('resep', $pd, ['peran' => 'dokter', 'id' => 2]) && !boleh_cetak('lain', $pd, ['peran' => 'admin', 'id' => 1]));
 
+// Data induk pasien.
+$rm = $data($a)['rekam_medik'];
+cek('nomor rekam medik otomatis', (bool) preg_match('/^RM\d{6}$/', $rm));
+cek('pasien yang sama memakai rekam medik yang sama', data_induk($pasien('Ana'))['no_rm'] === $rm);
+cek('rekam medik milik tanggal lahir lain ditolak', ditolak(fn () => data_induk(['rekam_medik' => $rm, 'tanggal_lahir' => '1999-01-01'] + $pasien('X')), 'tidak cocok'));
+
 mysqli_query($server, "DROP DATABASE $nama");
 echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
 exit($gagal ? 1 : 0);

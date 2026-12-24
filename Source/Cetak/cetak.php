@@ -12,6 +12,7 @@ if (!$p || !boleh_cetak($jenis, $p, $user) || !isset(dokumen_tersedia((int) $p['
 $m = baris('SELECT * FROM tbl_pemeriksaan WHERE pendaftaran_id = ?', [$p['id']]);
 $judul = ['struk' => 'Struk pembayaran', 'resep' => 'Resep obat', 'rujukan' => 'Surat rujukan'][$jenis];
 
+catat('cetak ' . $jenis, 'pendaftaran ' . $p['id']);
 halaman_awal($judul);
 ?>
 <div class="sempit">

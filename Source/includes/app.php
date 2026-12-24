@@ -15,9 +15,10 @@ const BATAS_HARI = 30; // Pendaftaran dibuka sampai 30 hari ke depan.
 const HARI = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const BATAS_DIAM = 3600; // Sesi berakhir setelah 1 jam tanpa aktivitas.
 const BATAS_GAGAL_LOGIN = 5; // per 15 menit untuk satu email dan alamat IP
-const PERAN = ['pasien', 'petugas', 'dokter', 'kasir', 'apoteker', 'admin'];
+const PERAN = ['pasien', 'petugas', 'dokter', 'kasir', 'apoteker', 'perawat', 'lab', 'admin', 'superadmin'];
 const HALAMAN_PERAN = [
     'petugas' => '../Admin/antrian.php', 'admin' => '../Admin/antrian.php', 'dokter' => '../Dokter/antrian.php',
+    'superadmin' => '../Super/audit.php', 'perawat' => '../Perawat/triase.php',
     'kasir' => '../Kasir/kasir.php', 'apoteker' => '../Farmasi/farmasi.php', 'pasien' => '../Pendaftaran/formpendaftaran.php',
 ];
 const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS'];
@@ -85,7 +86,7 @@ function wajib_login(): array
 
 function petugas(?array $user): bool
 {
-    return $user !== null && in_array($user['peran'], ['petugas', 'admin'], true);
+    return $user !== null && in_array($user['peran'], ['petugas', 'admin', 'superadmin'], true);
 }
 
 function wajib_petugas(): array
@@ -98,10 +99,33 @@ function wajib_petugas(): array
     return $user;
 }
 
+function adalah_admin(?array $user): bool
+{
+    return $user !== null && in_array($user['peran'], ['admin', 'superadmin'], true);
+}
+
+function wajib_superadmin(): array
+{
+    $user = wajib_login();
+    if ($user['peran'] !== 'superadmin') {
+        http_response_code(403);
+        die('Halaman ini hanya untuk superadmin.');
+    }
+    return $user;
+}
+
+// Mencatat aktivitas penting untuk ditelusuri oleh superadmin.
+function catat(string $aksi, string $detail = ''): void
+{
+    $user = PHP_SAPI === 'cli' ? null : pengguna();
+    mysqli_execute_query(db(), 'INSERT INTO tbl_audit (user_id, nama, aksi, detail, ip) VALUES (?, ?, ?, ?, ?)',
+        [$user['id'] ?? null, $user['fullname'] ?? 'sistem', $aksi, mb_substr($detail, 0, 255), $_SERVER['REMOTE_ADDR'] ?? '']);
+}
+
 function wajib_admin(): array
 {
     $user = wajib_login();
-    if ($user['peran'] !== 'admin') {
+    if (!adalah_admin($user)) {
         http_response_code(403);
         die('Halaman ini hanya untuk admin.');
     }
@@ -112,7 +136,7 @@ function wajib_admin(): array
 function wajib_peran(string ...$peran): array
 {
     $user = wajib_login();
-    if ($user['peran'] !== 'admin' && !in_array($user['peran'], $peran, true)) {
+    if (!adalah_admin($user) && !in_array($user['peran'], $peran, true)) {
         http_response_code(403);
         die('Anda tidak memiliki akses ke halaman ini.');
     }
@@ -136,6 +160,7 @@ function masuk(int $id, string $peran = 'pasien'): void
     $tujuan = $_SESSION['tujuan'] ?? '';
     session_regenerate_id(true);
     $_SESSION['user_id'] = $id;
+    catat('masuk');
     unset($_SESSION['tujuan']);
     // Hanya path lokal yang diterima sebagai tujuan.
     if (preg_match('#^/(?![/\\\\])#', $tujuan)) {

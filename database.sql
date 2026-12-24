@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS tbl_user (
   email VARCHAR(150) NOT NULL UNIQUE,
   telepon VARCHAR(20) NOT NULL,
   password VARCHAR(255) NOT NULL,
-  peran ENUM('pasien','petugas','dokter','kasir','apoteker','admin') NOT NULL DEFAULT 'pasien',
+  peran ENUM('pasien','petugas','dokter','kasir','apoteker','perawat','lab','admin','superadmin') NOT NULL DEFAULT 'pasien',
   aktif TINYINT(1) NOT NULL DEFAULT 1
 );
 
@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS tbl_pendaftaran (
   nomor_antrian SMALLINT UNSIGNED NOT NULL,
   jadwal_id INT NULL,
   dokter VARCHAR(100) NOT NULL DEFAULT '',
+  pasien_id INT NULL,
   status ENUM('menunggu','dipanggil','selesai','tidak_hadir','batal') NOT NULL DEFAULT 'menunggu',
   dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY antrian_unik (tanggal_layanan, poliklinik, nomor_antrian),
@@ -76,6 +77,42 @@ CREATE TABLE IF NOT EXISTS tbl_percobaan_login (
 INSERT IGNORE INTO tbl_poli (nama, kode) VALUES
   ('Poli Mata','A'), ('Poli Dalam','B'), ('Poli THT','C'), ('Poli Jantung','D'),
   ('Poli Kandungan','E'), ('Poli Anak','F'), ('Poli Bedah','G'), ('Poli Paru','H');
+
+-- Tahap 1: audit, data induk pasien, dan triase.
+CREATE TABLE IF NOT EXISTS tbl_audit (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  user_id INT NULL,
+  nama VARCHAR(100) NOT NULL,
+  aksi VARCHAR(50) NOT NULL,
+  detail VARCHAR(255) NOT NULL DEFAULT '',
+  ip VARCHAR(45) NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS tbl_pasien (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  no_rm VARCHAR(20) NULL UNIQUE,
+  nama VARCHAR(100) NOT NULL,
+  tanggal_lahir DATE NOT NULL,
+  telepon VARCHAR(20) NOT NULL,
+  alamat VARCHAR(255) NOT NULL DEFAULT '',
+  alergi VARCHAR(255) NOT NULL DEFAULT '',
+  dibuat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (nama, tanggal_lahir)
+);
+CREATE TABLE IF NOT EXISTS tbl_triase (
+  pendaftaran_id INT PRIMARY KEY,
+  sistolik SMALLINT UNSIGNED NOT NULL,
+  diastolik SMALLINT UNSIGNED NOT NULL,
+  nadi SMALLINT UNSIGNED NOT NULL,
+  suhu DECIMAL(4,1) NOT NULL,
+  napas SMALLINT UNSIGNED NOT NULL,
+  saturasi SMALLINT UNSIGNED NOT NULL,
+  berat DECIMAL(5,1) NOT NULL,
+  tinggi DECIMAL(5,1) NOT NULL,
+  keluhan VARCHAR(500) NOT NULL,
+  perawat_id INT NOT NULL,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE TABLE IF NOT EXISTS tbl_obat (
   id INT AUTO_INCREMENT PRIMARY KEY,

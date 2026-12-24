@@ -16,15 +16,21 @@ function halaman_awal(string $judul, string $aktif = ''): void
     if ($peran === 'dokter') {
         $menu['periksa'] = ['../Dokter/antrian.php', 'Pasien saya'];
     }
-    if ($peran === 'kasir' || $peran === 'admin') {
+    if ($peran === 'perawat' || adalah_admin($user)) {
+        $menu['triase'] = ['../Perawat/triase.php', 'Triase'];
+    }
+    if ($peran === 'kasir' || adalah_admin($user)) {
         $menu['kasir'] = ['../Kasir/kasir.php', 'Kasir'];
     }
-    if ($peran === 'apoteker' || $peran === 'admin') {
+    if ($peran === 'apoteker' || adalah_admin($user)) {
         $menu['farmasi'] = ['../Farmasi/farmasi.php', 'Farmasi'];
     }
-    if ($peran === 'admin') {
+    if (adalah_admin($user)) {
         $menu['master'] = ['../Admin/jadwal.php', 'Kelola jadwal'];
         $menu['pengguna'] = ['../Admin/pengguna.php', 'Pengguna'];
+    }
+    if ($peran === 'superadmin') {
+        $menu['audit'] = ['../Super/audit.php', 'Audit'];
     }
     if ($peran === 'pasien') {
         $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar berobat'];

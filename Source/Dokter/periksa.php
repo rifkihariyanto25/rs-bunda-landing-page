@@ -13,6 +13,9 @@ const BARIS_RESEP = 5;
 $isi = ['keluhan' => '', 'diagnosis' => '', 'tindakan' => '', 'biaya_tindakan' => 0, 'rujukan_tujuan' => '', 'rujukan_alasan' => ''];
 $baris = array_fill(0, BARIS_RESEP, ['obat_id' => 0, 'jumlah' => 0, 'aturan' => '']);
 $err = '';
+$triase = baris('SELECT * FROM tbl_triase WHERE pendaftaran_id = ?', [$id]);
+$alergi = baris('SELECT alergi FROM tbl_pasien WHERE id = ?', [$p['pasien_id']])['alergi'] ?? '';
+$isi['keluhan'] = $triase['keluhan'] ?? '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     foreach (array_keys($isi) as $k) {
@@ -39,13 +42,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $obat = semua('SELECT id, nama, satuan, stok FROM tbl_obat WHERE aktif = 1 ORDER BY nama');
 $riwayat = semua(
     'SELECT m.diagnosis, m.tindakan, x.tanggal_layanan, x.poliklinik FROM tbl_pemeriksaan m JOIN tbl_pendaftaran x ON x.id = m.pendaftaran_id
-     WHERE x.nama = ? AND x.tanggal_lahir = ? ORDER BY m.id DESC LIMIT 5', [$p['nama'], $p['tanggal_lahir']]);
+     WHERE x.pasien_id = ? ORDER BY m.id DESC LIMIT 5', [$p['pasien_id']]);
 
 halaman_awal('Periksa pasien', 'periksa');
 ?>
 <div class="sedang">
     <h1>Periksa pasien</h1>
     <p class="pengantar"><?= e(kode_antrian($p['poliklinik'], (int) $p['nomor_antrian'])) ?>, <?= e($p['nama']) ?>, lahir <?= e(format_tanggal($p['tanggal_lahir'])) ?></p>
+    <?php if ($alergi !== ''): ?><p class="notice peringatan" role="alert">Alergi: <?= e($alergi) ?></p><?php endif; ?>
+    <?php if ($triase): ?>
+        <dl class="rinci panel">
+            <dt>Tekanan darah</dt><dd><?= (int) $triase['sistolik'] ?>/<?= (int) $triase['diastolik'] ?> mmHg</dd>
+            <dt>Nadi</dt><dd><?= (int) $triase['nadi'] ?> kali per menit</dd>
+            <dt>Suhu</dt><dd><?= e($triase['suhu']) ?> &deg;C</dd>
+            <dt>Napas</dt><dd><?= (int) $triase['napas'] ?> kali per menit</dd>
+            <dt>Saturasi oksigen</dt><dd><?= (int) $triase['saturasi'] ?>%</dd>
+            <dt>Berat dan tinggi</dt><dd><?= e($triase['berat']) ?> kg, <?= e($triase['tinggi']) ?> cm</dd>
+        </dl>
+    <?php endif; ?>
     <?php if ($riwayat): ?>
         <details class="panel"><summary>Riwayat pemeriksaan (<?= count($riwayat) ?>)</summary>
             <?php foreach ($riwayat as $r): ?><p><strong><?= e(format_tanggal($r['tanggal_layanan'])) ?>, <?= e($r['poliklinik']) ?>.</strong> <?= e($r['diagnosis']) ?><?= $r['tindakan'] !== '' ? '. Tindakan: ' . e($r['tindakan']) : '' ?></p><?php endforeach; ?>

@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         masuk((int) $user['id'], $user['peran']);
     } else {
         catat_gagal_login($email);
+        catat('gagal masuk', $email);
         $err = 'Email atau password salah.';
     }
 }

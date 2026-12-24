@@ -15,13 +15,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($aksi === 'berikutnya') {
             panggil_berikutnya($poli);
             flash('Pasien berikutnya dipanggil.');
-        } elseif ($aksi === 'rekam') {
-            $rm = input('rekam_medik');
-            if ($rm === '' || mb_strlen($rm) > 20) {
-                throw new AturanDilanggar('Nomor rekam medik berisi 1 sampai 20 karakter.');
-            }
-            mysqli_execute_query(db(), 'UPDATE tbl_pendaftaran SET rekam_medik = ? WHERE id = ?', [$rm, (int) input('id')]);
-            flash('Nomor rekam medik disimpan.');
         } else {
             ubah_status((int) input('id'), input('status'));
             flash('Status diperbarui.');
@@ -77,12 +70,7 @@ halaman_awal('Kelola antrian', 'petugas');
                     <td><?= e($d['nama']) ?></td>
                     <td><?= e($d['dokter']) ?></td>
                     <td>
-                        <?php if ($d['rekam_medik'] !== ''): ?><?= e($d['rekam_medik']) ?>
-                        <?php else: ?>
-                            <form method="post" class="aksi"><?= csrf_field() ?><input type="hidden" name="aksi" value="rekam"><input type="hidden" name="id" value="<?= $id ?>">
-                                <input type="text" name="rekam_medik" maxlength="20" required class="input-kecil" aria-label="Nomor rekam medik <?= e($d['nama']) ?>">
-                                <button type="submit" class="btn btn-kecil btn-garis">Simpan</button></form>
-                        <?php endif; ?>
+                        <?= e($d['rekam_medik']) ?>
                     </td>
                     <td><?= e($d['telepon']) ?></td>
                     <td><span class="status status-<?= e($d['status']) ?>"><?= e(STATUS[$d['status']]) ?></span></td>
