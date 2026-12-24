@@ -5,12 +5,22 @@ require_once __DIR__ . '/app.php';
 function halaman_awal(string $judul, string $aktif = ''): void
 {
     $user = pengguna();
-    $menu = ['beranda' => ['../Beranda/index.php', 'Beranda']];
-    if ($user && $user['peran'] === 'petugas') {
-        $menu['petugas'] = ['../Admin/antrian.php', 'Kelola antrian'];
+    $menu = ['beranda' => ['../Beranda/index.php', 'Beranda'], 'jadwal' => ['../Jadwal/jadwal.php', 'Jadwal dokter']];
+    if (petugas($user)) {
+        $menu['petugas'] = ['../Admin/antrian.php', 'Antrian'];
+        $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar di loket'];
+        $menu['informasi'] = ['../Informasi-page/informasi.php', 'Karcis loket'];
+        $menu['laporan'] = ['../Admin/laporan.php', 'Laporan'];
+        if ($user['peran'] === 'admin') {
+            $menu['master'] = ['../Admin/jadwal.php', 'Kelola jadwal'];
+            $menu['pengguna'] = ['../Admin/pengguna.php', 'Pengguna'];
+        }
     } else {
         $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar berobat'];
         $menu['informasi'] = ['../Informasi-page/informasi.php', 'Antrian saya'];
+    }
+    if ($user) {
+        $menu['akun'] = ['../Akun/profil.php', 'Akun'];
     }
     ?>
 <!DOCTYPE html>

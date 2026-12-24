@@ -130,3 +130,16 @@ tr:last-child td { border-bottom: 0; }
   .kepala, .kaki, .notice, .tanpa-cetak { display: none !important; }
   body { background: #fff; }
 }
+
+/* Jadwal, pengelolaan, dan laporan */
+.blok { margin-top: 32px; }
+.blok-bawah { margin-bottom: 16px; }
+.blok > p { margin-top: 8px; }
+.form label.slot { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--garis); border-radius: 8px; padding: 12px 14px; font-weight: 400; }
+.form label.slot input { width: auto; margin-top: 5px; }
+.slot strong { display: block; }
+.slot:has(input:checked) { border-color: var(--toska); background: var(--dasar); }
+.slot:has(input:disabled) { color: var(--redup); }
+.peringatan { background: #fff1c7; border-color: #d9b648; }
+.input-kecil { padding: 6px 8px; font: inherit; border: 1px solid #6f8a8d; border-radius: 6px; max-width: 150px; }
+td .aksi { flex-wrap: nowrap; }

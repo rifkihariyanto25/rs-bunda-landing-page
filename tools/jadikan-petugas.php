@@ -1,5 +1,5 @@
 <?php
-// Jalankan dari terminal: php tools/jadikan-petugas.php email@contoh.com
+// Jalankan dari terminal: php tools/jadikan-petugas.php email@contoh.com [petugas|admin]
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
@@ -7,10 +7,15 @@ if (PHP_SAPI !== 'cli') {
 require __DIR__ . '/../Source/includes/app.php';
 
 $email = $argv[1] ?? '';
-$user = mysqli_fetch_row(mysqli_execute_query(db(), 'SELECT id FROM tbl_user WHERE email = ?', [$email]));
+$peran = $argv[2] ?? 'petugas';
+if (!in_array($peran, ['petugas', 'admin'], true)) {
+    fwrite(STDERR, "Peran harus petugas atau admin.\n");
+    exit(1);
+}
+$user = baris('SELECT id FROM tbl_user WHERE email = ?', [$email]);
 if (!$user) {
     fwrite(STDERR, "Akun tidak ditemukan. Daftarkan akun lewat situs terlebih dahulu.\n");
     exit(1);
 }
-mysqli_execute_query(db(), "UPDATE tbl_user SET peran = 'petugas' WHERE id = ?", [$user[0]]);
-echo "Akun $email sekarang berperan sebagai petugas.\n";
+mysqli_execute_query(db(), 'UPDATE tbl_user SET peran = ? WHERE id = ?', [$peran, $user['id']]);
+echo "Akun $email sekarang berperan sebagai $peran.\n";

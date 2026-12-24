@@ -45,7 +45,7 @@ halaman_awal('Beranda', 'beranda');
     <h2 id="judul-cara">Cara mendaftar</h2>
     <ol class="langkah">
         <li><h3>Buat akun</h3><p>Cukup sekali, dengan nama, email, dan nomor telepon.</p></li>
-        <li><h3>Pilih jadwal</h3><p>Tentukan poliklinik dan tanggal, paling jauh <?= BATAS_HARI ?> hari ke depan.</p></li>
+        <li><h3>Pilih jadwal</h3><p>Tentukan poliklinik, tanggal, dan dokter, paling jauh <?= BATAS_HARI ?> hari ke depan.</p></li>
         <li><h3>Datang dengan nomor antrian</h3><p>Tunjukkan karcis di ponsel atau hasil cetaknya kepada petugas.</p></li>
     </ol>
 </section>

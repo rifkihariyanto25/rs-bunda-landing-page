@@ -21,7 +21,10 @@
 - Online registration for a polyclinic visit
 - Queue number per polyclinic and date
 - Queue ticket with live status, printing, cancellation, and history
-- Staff page to call, finish, or mark patients absent
+- Staff page to call, finish, or mark patients absent, and counter registration
+- Doctor schedules, daily quota, holidays, and estimated service time
+- Admin management of polyclinics, doctors, schedules, and accounts
+- Visit reports with CSV export
 
 ## 🛠️ Technologies
 
@@ -45,13 +48,17 @@ The Plus Jakarta Sans font is bundled under the SIL Open Font License.
 
 The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.
 
-To create a staff account, register through the website, then run:
+No doctor schedule ships with the app, so registration opens only after an admin adds one. For a trial run, import `contoh-jadwal.sql` (fictitious data).
+
+See [docs/ALUR.md](docs/ALUR.md) for the business rules, and run `php tests/logika.php` to test them.
+
+To create an admin or staff account, register through the website, then run:
 
 ```bash
-php tools/jadikan-petugas.php your-email@example.com
+php tools/jadikan-petugas.php your-email@example.com admin
 ```
 
-If you already have the `dbbunda` database from the previous version, import `upgrade.sql` once.
+If you already have the `dbbunda` database from an earlier version, import `upgrade.sql` (requires MariaDB, as shipped with XAMPP).
 
 ## 👥 Development Team
 
@@ -64,7 +71,8 @@ If you already have the `dbbunda` database from the previous version, import `up
 - ✅ UI design and landing page
 - ✅ Account, online registration, and queue information
 - ✅ Staff queue management
-- 🔜 Doctor schedules and payment integration
+- ✅ Doctor schedules and reports
+- 🔜 Payment and notification integration
 
 ---
 

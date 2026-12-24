@@ -1,0 +1,61 @@
+# Alur dan Logika Aplikasi
+
+## Peran
+
+| Peran | Hak akses |
+|---|---|
+| Pasien | Mendaftar, melihat karcis dan riwayat, membatalkan antrian, mengubah profil |
+| Petugas | Mendaftarkan pasien di loket, memproses antrian, mengisi rekam medik, melihat dan mengunduh laporan |
+| Admin | Seluruh hak petugas, ditambah mengelola poliklinik, dokter, jadwal, hari libur, dan akun |
+
+## Alur pasien
+
+1. Pasien memilih poliklinik dan tanggal.
+2. Sistem menampilkan jadwal dokter beserta sisa kuota.
+3. Pasien memilih dokter dan mengisi biodata.
+4. Sistem memberikan nomor antrian dan perkiraan jam dilayani.
+
+## Aturan pendaftaran
+
+- Tanggal kunjungan berada antara hari ini dan 30 hari ke depan.
+- Tanggal tersebut bukan hari libur.
+- Jadwal, dokter, dan poliklinik berstatus aktif, dan hari jadwal sesuai tanggal.
+- Pendaftaran untuk hari ini ditutup setelah jam praktik berakhir.
+- Kuota dihitung per jadwal per tanggal. Antrian yang dibatalkan tidak mengurangi kuota.
+- Satu pasien (nama dan tanggal lahir) hanya boleh memiliki satu antrian aktif per poliklinik per hari.
+- Nomor antrian berurutan per poliklinik per tanggal dan tidak dipakai ulang.
+
+Perkiraan jam = jam mulai praktik + (jumlah antrian sebelumnya pada jadwal yang sama x menit per pasien).
+
+## Status antrian
+
+| Dari | Ke | Pelaku |
+|---|---|---|
+| Menunggu | Dipanggil | Petugas |
+| Menunggu | Batal | Pasien atau petugas |
+| Dipanggil | Selesai | Petugas |
+| Dipanggil | Tidak hadir | Petugas |
+| Tidak hadir | Menunggu | Petugas |
+
+Pemanggilan dan penyelesaian hanya berlaku pada tanggal kunjungan. Memanggil nomor baru otomatis menyelesaikan nomor yang sedang dipanggil di poliklinik yang sama.
+
+## Keamanan
+
+- Password disimpan sebagai hash.
+- Query memakai prepared statement, keluaran di-escape, dan formulir dilindungi token CSRF.
+- Login diblokir 15 menit setelah 5 kegagalan untuk email dan alamat IP yang sama.
+- Sesi berakhir setelah 1 jam tanpa aktivitas.
+- Akun nonaktif tidak dapat masuk.
+- Pemberian nomor, pemeriksaan kuota, dan perubahan status dijalankan di bawah kunci database.
+
+## Letak kode
+
+| Berkas | Isi |
+|---|---|
+| `Source/includes/antrian.php` | Aturan bisnis |
+| `Source/includes/app.php` | Sesi, hak akses, dan fungsi bantu |
+| `tests/logika.php` | Uji aturan bisnis (`php tests/logika.php`) |
+
+## Di luar cakupan
+
+Pembayaran, integrasi BPJS, notifikasi WhatsApp atau email, dan reset password lewat email memerlukan akun layanan pihak ketiga, sehingga belum dibuat.

@@ -1,0 +1,7 @@
+# Berkas pengembangan tidak boleh diakses lewat web (Apache).
+Options -Indexes
+RedirectMatch 404 /\.git
+RedirectMatch 404 /(tools|tests|docs|Source/includes)/
+<FilesMatch "\.sql$">
+    Require all denied
+</FilesMatch>

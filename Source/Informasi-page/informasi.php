@@ -4,11 +4,12 @@ $user = wajib_login();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
-    // Hanya antrian milik sendiri yang masih menunggu yang dapat dibatalkan.
-    mysqli_execute_query(db(),
-        "UPDATE tbl_pendaftaran SET status = 'batal' WHERE id = ? AND user_id = ? AND status = 'menunggu' AND tanggal_layanan >= ?",
-        [(int) input('id'), $user['id'], date('Y-m-d')]);
-    flash(mysqli_affected_rows(db()) ? 'Pendaftaran dibatalkan.' : 'Pendaftaran ini tidak dapat dibatalkan.');
+    try {
+        batalkan_antrian((int) input('id'), (int) $user['id']);
+        flash('Pendaftaran dibatalkan.');
+    } catch (AturanDilanggar $ex) {
+        flash($ex->getMessage());
+    }
     redirect('informasi.php');
 }
 
@@ -52,6 +53,7 @@ halaman_awal('Antrian saya', 'informasi');
             <p class="karcis-nomor"><?= e(kode_antrian($dipilih['poliklinik'], (int) $dipilih['nomor_antrian'])) ?></p>
             <span class="status status-<?= e($dipilih['status']) ?>"><?= e(STATUS[$dipilih['status']]) ?></span>
             <?php if ($dipilih['status'] === 'menunggu'): ?>
+                <?php if ($jam = estimasi_jam($dipilih)): ?><p>Perkiraan dilayani pukul <?= e($jam) ?>. Datang 30 menit lebih awal.</p><?php endif; ?>
                 <p><?= $diDepan ?> orang menunggu di depan Anda.
                 <?php if ($hariIni && $papan['dipanggil'] !== null): ?>Sedang dipanggil: <?= e(kode_antrian($dipilih['poliklinik'], $papan['dipanggil'])) ?>.<?php endif; ?></p>
             <?php endif; ?>
@@ -59,6 +61,7 @@ halaman_awal('Antrian saya', 'informasi');
         <div class="karcis-bawah">
             <dl class="rinci">
                 <dt>Tanggal</dt><dd><?= e(format_tanggal($dipilih['tanggal_layanan'])) ?></dd>
+                <dt>Dokter</dt><dd><?= e($dipilih['dokter'] ?: 'Belum ditentukan') ?></dd>
                 <dt>Nama</dt><dd><?= e($dipilih['nama']) ?></dd>
                 <dt>Tanggal lahir</dt><dd><?= e(format_tanggal($dipilih['tanggal_lahir'])) ?></dd>
                 <dt>No. rekam medik</dt><dd><?= e($dipilih['rekam_medik'] ?: 'Belum ada') ?></dd>

@@ -1,18 +1,20 @@
 <?php
 date_default_timezone_set('Asia/Jakarta');
 session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'use_strict_mode' => true]);
+if (!empty($_SESSION['user_id']) && time() - ($_SESSION['terakhir'] ?? time()) > 3600) {
+    $_SESSION = [];
+}
+$_SESSION['terakhir'] = time();
 
-// Daftar poliklinik beserta kode nomor antrian.
-const POLIKLINIK = [
-    'Poli Mata' => 'A', 'Poli Dalam' => 'B', 'Poli THT' => 'C', 'Poli Jantung' => 'D',
-    'Poli Kandungan' => 'E', 'Poli Anak' => 'F', 'Poli Bedah' => 'G', 'Poli Paru' => 'H',
-];
 const JENIS_PENDAFTARAN = ['Pasien Baru', 'Pasien Lama'];
 const STATUS = [
     'menunggu' => 'Menunggu', 'dipanggil' => 'Sedang dipanggil', 'selesai' => 'Selesai',
     'tidak_hadir' => 'Tidak hadir', 'batal' => 'Dibatalkan',
 ];
 const BATAS_HARI = 30; // Pendaftaran dibuka sampai 30 hari ke depan.
+const HARI = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const BATAS_DIAM = 3600; // Sesi berakhir setelah 1 jam tanpa aktivitas.
+const BATAS_GAGAL_LOGIN = 5; // per 15 menit untuk satu email dan alamat IP
 
 // Nilai bawaan sesuai XAMPP. Di server lain, atur lewat environment variable.
 function db(): mysqli
@@ -59,7 +61,7 @@ function pengguna(): ?array
     static $data = false;
     if ($data === false) {
         $data = empty($_SESSION['user_id']) ? null : mysqli_fetch_assoc(mysqli_execute_query(db(),
-            'SELECT id, fullname, telepon, peran FROM tbl_user WHERE id = ?', [$_SESSION['user_id']]));
+            'SELECT id, fullname, email, telepon, peran FROM tbl_user WHERE id = ? AND aktif = 1', [$_SESSION['user_id']]));
     }
     return $data;
 }
@@ -75,14 +77,36 @@ function wajib_login(): array
     return $user;
 }
 
+function petugas(?array $user): bool
+{
+    return $user !== null && in_array($user['peran'], ['petugas', 'admin'], true);
+}
+
 function wajib_petugas(): array
 {
     $user = wajib_login();
-    if ($user['peran'] !== 'petugas') {
+    if (!petugas($user)) {
         http_response_code(403);
         die('Halaman ini hanya untuk petugas.');
     }
     return $user;
+}
+
+function wajib_admin(): array
+{
+    $user = wajib_login();
+    if ($user['peran'] !== 'admin') {
+        http_response_code(403);
+        die('Halaman ini hanya untuk admin.');
+    }
+    return $user;
+}
+
+// Membaca parameter GET berupa teks. Nilai selain teks dianggap kosong.
+function ambil(string $nama): string
+{
+    $nilai = $_GET[$nama] ?? '';
+    return is_string($nilai) ? trim($nilai) : '';
 }
 
 function masuk(int $id, string $peran = 'pasien'): void
@@ -95,33 +119,7 @@ function masuk(int $id, string $peran = 'pasien'): void
     if (preg_match('#^/(?![/\\\\])#', $tujuan)) {
         redirect($tujuan);
     }
-    redirect($peran === 'petugas' ? '../Admin/antrian.php' : '../Pendaftaran/formpendaftaran.php');
-}
-
-function kode_antrian(string $poli, int $nomor): string
-{
-    return (POLIKLINIK[$poli] ?? '') . str_pad((string) $nomor, 2, '0', STR_PAD_LEFT);
-}
-
-// Nomor yang sedang dipanggil dan jumlah yang menunggu, per poliklinik.
-function papan_antrian(string $tanggal): array
-{
-    $papan = [];
-    foreach (POLIKLINIK as $poli => $kode) {
-        $papan[$poli] = ['dipanggil' => null, 'menunggu' => 0];
-    }
-    $baris = mysqli_execute_query(db(),
-        "SELECT poliklinik, MAX(IF(status = 'dipanggil', nomor_antrian, NULL)) AS dipanggil, SUM(status = 'menunggu') AS menunggu
-         FROM tbl_pendaftaran WHERE tanggal_layanan = ? GROUP BY poliklinik", [$tanggal]);
-    foreach ($baris as $b) {
-        if (isset($papan[$b['poliklinik']])) {
-            $papan[$b['poliklinik']] = [
-                'dipanggil' => $b['dipanggil'] === null ? null : (int) $b['dipanggil'],
-                'menunggu' => (int) $b['menunggu'],
-            ];
-        }
-    }
-    return $papan;
+    redirect($peran !== 'pasien' ? '../Admin/antrian.php' : '../Pendaftaran/formpendaftaran.php');
 }
 
 function csrf_field(): string
@@ -164,3 +162,5 @@ function format_tanggal(string $t): string
     $w = strtotime($t);
     return $hari[date('w', $w)] . ', ' . date('j', $w) . ' ' . $bulan[(int) date('n', $w)] . ' ' . date('Y', $w);
 }
+
+require_once __DIR__ . '/antrian.php';

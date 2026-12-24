@@ -10,12 +10,17 @@ $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $email = input('email');
-    $user = mysqli_fetch_assoc(mysqli_execute_query(db(), 'SELECT id, password, peran FROM tbl_user WHERE email = ?', [$email]));
+    $user = mysqli_fetch_assoc(mysqli_execute_query(db(), 'SELECT id, password, peran FROM tbl_user WHERE email = ? AND aktif = 1', [$email]));
 
-    if ($user && password_verify((string) ($_POST['password'] ?? ''), $user['password'])) {
+    if (login_diblokir($email)) {
+        $err = 'Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.';
+    } elseif ($user && password_verify((string) ($_POST['password'] ?? ''), $user['password'])) {
+        mysqli_execute_query(db(), 'DELETE FROM tbl_percobaan_login WHERE kunci = ?', [kunci_login($email)]);
         masuk((int) $user['id'], $user['peran']);
+    } else {
+        catat_gagal_login($email);
+        $err = 'Email atau password salah.';
     }
-    $err = 'Email atau password salah.';
 }
 
 halaman_awal('Masuk', 'login');

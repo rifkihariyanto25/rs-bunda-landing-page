@@ -1,0 +1,89 @@
+<?php
+// Uji aturan antrian. Menghapus dan membuat ulang database uji dbbunda_test.
+// Jalankan: php tests/logika.php
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+$nama = 'dbbunda_test';
+putenv("DB_NAME=$nama");
+$akar = dirname(__DIR__);
+
+$server = mysqli_connect(getenv('DB_HOST') ?: 'localhost', getenv('DB_USER') ?: 'root', getenv('DB_PASS') ?: '');
+mysqli_query($server, "DROP DATABASE IF EXISTS $nama");
+mysqli_multi_query($server, str_replace('dbbunda', $nama, file_get_contents("$akar/database.sql")));
+while (mysqli_next_result($server)) {
+}
+
+require "$akar/Source/includes/app.php";
+
+$gagal = 0;
+function cek(string $judul, bool $benar): void
+{
+    global $gagal;
+    echo ($benar ? 'ok    ' : 'GAGAL ') . $judul . "\n";
+    $gagal += $benar ? 0 : 1;
+}
+function ditolak(callable $aksi, string $potongan): bool
+{
+    try {
+        $aksi();
+        return false;
+    } catch (AturanDilanggar $ex) {
+        return str_contains($ex->getMessage(), $potongan);
+    }
+}
+
+$q = fn (string $sql) => mysqli_query(db(), $sql);
+$q("INSERT INTO tbl_user (fullname, email, telepon, password) VALUES ('A','a@x.test','081234567890','-')");
+$q("INSERT INTO tbl_dokter (nama, poli_id) SELECT 'Dokter Uji', id FROM tbl_poli WHERE kode = 'C'");
+
+$kini = new DateTime('today 07:00');
+$hariIni = $kini->format('Y-m-d');
+$hari = (int) $kini->format('N');
+$q("INSERT INTO tbl_jadwal (dokter_id, hari, jam_mulai, jam_selesai, kuota, menit_per_pasien) VALUES (1, $hari, '08:00', '12:00', 2, 15)");
+$pasien = fn (string $n) => ['nama' => $n, 'rekam_medik' => '', 'tanggal_lahir' => '2000-01-01', 'telepon' => '081234567890', 'alamat' => 'Jl. Uji', 'jenis_pendaftaran' => 'Pasien Baru'];
+$daftar = fn (string $n, $t = null, $jam = null) => daftar_antrian(1, $pasien($n), 'Poli THT', $t ?? $hariIni, 1, $jam ?? $kini);
+$status = fn (int $id) => baris('SELECT status FROM tbl_pendaftaran WHERE id = ?', [$id])['status'];
+$data = fn (int $id) => baris('SELECT * FROM tbl_pendaftaran WHERE id = ?', [$id]);
+
+$a = $daftar('Ana');
+cek('nomor pertama C01', kode_antrian('Poli THT', (int) $data($a)['nomor_antrian']) === 'C01');
+cek('pendaftaran ganda ditolak', ditolak(fn () => $daftar('Ana'), 'sudah terdaftar'));
+$b = $daftar('Beni');
+cek('estimasi 08.00 dan 08.15', estimasi_jam($data($a)) === '08.00' && estimasi_jam($data($b)) === '08.15');
+cek('kuota penuh ditolak', ditolak(fn () => $daftar('Caca'), 'Kuota penuh'));
+batalkan_antrian($b, 1);
+$c = $daftar('Caca');
+cek('batal membuka kuota, nomor tidak dipakai ulang', (int) $data($c)['nomor_antrian'] === 3);
+cek('batal dua kali ditolak', ditolak(fn () => batalkan_antrian($b, 1), 'tidak dapat'));
+cek('batal milik orang lain ditolak', ditolak(fn () => batalkan_antrian($a, 99), 'tidak dapat'));
+cek('setelah jam praktik ditolak', ditolak(fn () => $daftar('Dodi', null, new DateTime('today 12:00')), 'berakhir'));
+cek('tanggal lampau ditolak', ditolak(fn () => $daftar('Dodi', date('Y-m-d', strtotime('-1 day'))), 'Pilih tanggal'));
+cek('lebih dari 30 hari ditolak', ditolak(fn () => $daftar('Dodi', date('Y-m-d', strtotime('+31 days'))), 'Pilih tanggal'));
+cek('hari tanpa jadwal ditolak', ditolak(fn () => $daftar('Dodi', date('Y-m-d', strtotime('+1 day'))), 'tidak tersedia'));
+$depan = date('Y-m-d', strtotime('+7 days'));
+$q("INSERT INTO tbl_libur VALUES ('$depan', 'Libur uji')");
+cek('hari libur ditolak', ditolak(fn () => $daftar('Dodi', $depan), 'libur'));
+
+panggil_berikutnya('Poli THT');
+cek('panggil berikutnya memilih nomor terkecil', $status($a) === 'dipanggil');
+panggil_berikutnya('Poli THT');
+cek('nomor lama otomatis selesai', $status($a) === 'selesai' && $status($c) === 'dipanggil');
+ubah_status($c, 'tidak_hadir');
+ubah_status($c, 'menunggu');
+cek('tidak hadir dapat dikembalikan', $status($c) === 'menunggu');
+cek('transisi tidak sah ditolak', ditolak(fn () => ubah_status($a, 'menunggu'), 'berubah'));
+cek('proses di luar tanggal ditolak', ditolak(fn () => ubah_status($c, 'dipanggil', '2000-01-01'), 'tanggal kunjungannya'));
+ubah_status($c, 'batal');
+cek('antrian kosong', ditolak(fn () => panggil_berikutnya('Poli THT'), 'Tidak ada'));
+
+for ($i = 0; $i < BATAS_GAGAL_LOGIN; $i++) {
+    catat_gagal_login('a@x.test');
+}
+cek('login diblokir setelah 5 kegagalan', login_diblokir('A@x.test') && !login_diblokir('b@x.test'));
+cek('sel CSV berisi rumus dinetralkan', sel_csv('=1+1') === "'=1+1" && sel_csv('Ana') === 'Ana');
+
+mysqli_query($server, "DROP DATABASE $nama");
+echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
+exit($gagal ? 1 : 0);
