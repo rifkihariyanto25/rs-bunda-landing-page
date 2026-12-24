@@ -8,6 +8,11 @@ const POLIKLINIK = [
     'Poli Kandungan' => 'E', 'Poli Anak' => 'F', 'Poli Bedah' => 'G', 'Poli Paru' => 'H',
 ];
 const JENIS_PENDAFTARAN = ['Pasien Baru', 'Pasien Lama'];
+const STATUS = [
+    'menunggu' => 'Menunggu', 'dipanggil' => 'Sedang dipanggil', 'selesai' => 'Selesai',
+    'tidak_hadir' => 'Tidak hadir', 'batal' => 'Dibatalkan',
+];
+const BATAS_HARI = 30; // Pendaftaran dibuka sampai 30 hari ke depan.
 
 // Nilai bawaan sesuai XAMPP. Di server lain, atur lewat environment variable.
 function db(): mysqli
@@ -49,11 +54,74 @@ function input(string $nama): string
     return is_string($nilai) ? trim($nilai) : '';
 }
 
-function wajib_login(): void
+function pengguna(): ?array
 {
-    if (empty($_SESSION['user_id'])) {
+    static $data = false;
+    if ($data === false) {
+        $data = empty($_SESSION['user_id']) ? null : mysqli_fetch_assoc(mysqli_execute_query(db(),
+            'SELECT id, fullname, telepon, peran FROM tbl_user WHERE id = ?', [$_SESSION['user_id']]));
+    }
+    return $data;
+}
+
+// Menyimpan halaman tujuan agar pengguna kembali ke sana setelah masuk.
+function wajib_login(): array
+{
+    $user = pengguna();
+    if (!$user) {
+        $_SESSION['tujuan'] = $_SERVER['REQUEST_URI'];
         redirect('../Login-register-form/login.php');
     }
+    return $user;
+}
+
+function wajib_petugas(): array
+{
+    $user = wajib_login();
+    if ($user['peran'] !== 'petugas') {
+        http_response_code(403);
+        die('Halaman ini hanya untuk petugas.');
+    }
+    return $user;
+}
+
+function masuk(int $id, string $peran = 'pasien'): void
+{
+    $tujuan = $_SESSION['tujuan'] ?? '';
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $id;
+    unset($_SESSION['tujuan']);
+    // Hanya path lokal yang diterima sebagai tujuan.
+    if (preg_match('#^/(?![/\\\\])#', $tujuan)) {
+        redirect($tujuan);
+    }
+    redirect($peran === 'petugas' ? '../Admin/antrian.php' : '../Pendaftaran/formpendaftaran.php');
+}
+
+function kode_antrian(string $poli, int $nomor): string
+{
+    return (POLIKLINIK[$poli] ?? '') . str_pad((string) $nomor, 2, '0', STR_PAD_LEFT);
+}
+
+// Nomor yang sedang dipanggil dan jumlah yang menunggu, per poliklinik.
+function papan_antrian(string $tanggal): array
+{
+    $papan = [];
+    foreach (POLIKLINIK as $poli => $kode) {
+        $papan[$poli] = ['dipanggil' => null, 'menunggu' => 0];
+    }
+    $baris = mysqli_execute_query(db(),
+        "SELECT poliklinik, MAX(IF(status = 'dipanggil', nomor_antrian, NULL)) AS dipanggil, SUM(status = 'menunggu') AS menunggu
+         FROM tbl_pendaftaran WHERE tanggal_layanan = ? GROUP BY poliklinik", [$tanggal]);
+    foreach ($baris as $b) {
+        if (isset($papan[$b['poliklinik']])) {
+            $papan[$b['poliklinik']] = [
+                'dipanggil' => $b['dipanggil'] === null ? null : (int) $b['dipanggil'],
+                'menunggu' => (int) $b['menunggu'],
+            ];
+        }
+    }
+    return $papan;
 }
 
 function csrf_field(): string
@@ -91,5 +159,8 @@ function tanggal_valid(string $t): bool
 
 function format_tanggal(string $t): string
 {
-    return date('d-m-Y', strtotime($t));
+    $hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    $w = strtotime($t);
+    return $hari[date('w', $w)] . ', ' . date('j', $w) . ' ' . $bulan[(int) date('n', $w)] . ' ' . date('Y', $w);
 }

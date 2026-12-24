@@ -16,11 +16,12 @@
 
 ## ✨ Website Features
 
-- Home page with hospital services, featured services, and a responsive navigation menu
+- Home page with today's live queue board per polyclinic and featured services
 - Patient account registration and login
 - Online registration for a polyclinic visit
 - Queue number per polyclinic and date
-- Personal queue information and registration history
+- Queue ticket with live status, printing, cancellation, and history
+- Staff page to call, finish, or mark patients absent
 
 ## 🛠️ Technologies
 
@@ -40,9 +41,17 @@ Prerequisites: PHP 8.2+ and MySQL, for example through XAMPP.
 3. Start Apache and MySQL.
 4. Open `http://localhost/rs-bunda-landing-page/`.
 
+The Plus Jakarta Sans font is bundled under the SIL Open Font License.
+
 The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.
 
-If you already have a `tbl_user` table from an earlier version, check that its columns match `database.sql`.
+To create a staff account, register through the website, then run:
+
+```bash
+php tools/jadikan-petugas.php your-email@example.com
+```
+
+If you already have the `dbbunda` database from the previous version, import `upgrade.sql` once.
 
 ## 👥 Development Team
 
@@ -54,7 +63,8 @@ If you already have a `tbl_user` table from an earlier version, check that its c
 
 - ✅ UI design and landing page
 - ✅ Account, online registration, and queue information
-- 🔜 Admin panel, doctor schedules, and payment integration
+- ✅ Staff queue management
+- 🔜 Doctor schedules and payment integration
 
 ---
 

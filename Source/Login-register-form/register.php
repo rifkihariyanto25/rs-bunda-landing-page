@@ -30,15 +30,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$err) {
         mysqli_execute_query(db(), 'INSERT INTO tbl_user (fullname, email, telepon, password) VALUES (?, ?, ?, ?)',
             [$data['fullname'], $data['email'], $data['telepon'], password_hash($password, PASSWORD_DEFAULT)]);
-        flash('Akun berhasil dibuat. Silakan masuk.');
-        redirect('login.php');
+        flash('Akun berhasil dibuat.');
+        masuk(mysqli_insert_id(db()));
     }
 }
 
 $salah = fn ($k) => isset($err[$k]) ? '<span class="error">' . e($err[$k]) . '</span>' : '';
 halaman_awal('Registrasi', 'login');
 ?>
-<form method="post" class="form kartu sempit">
+<form method="post" class="form panel sempit">
     <h1>Buat Akun</h1>
     <?= csrf_field() ?>
     <label for="fullname">Nama</label>

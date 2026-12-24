@@ -1,35 +1,54 @@
 <?php
 require_once __DIR__ . '/../includes/layout.php';
-wajib_login();
+$user = wajib_login();
 
-$user = mysqli_fetch_assoc(mysqli_execute_query(db(), 'SELECT fullname, telepon FROM tbl_user WHERE id = ?', [$_SESSION['user_id']]));
+// Biodata pendaftaran terakhir diisikan kembali agar tidak diketik ulang.
+$lalu = mysqli_fetch_assoc(mysqli_execute_query(db(),
+    'SELECT rekam_medik, tanggal_lahir, alamat FROM tbl_pendaftaran WHERE user_id = ? AND nama = ? ORDER BY id DESC LIMIT 1',
+    [$user['id'], $user['fullname']]));
+
 // Urutan kunci harus sama dengan urutan kolom pada simpan_pendaftaran().
 $data = [
-    'nama' => $user['fullname'] ?? '', 'rekam_medik' => '', 'tanggal_lahir' => '', 'telepon' => $user['telepon'] ?? '',
-    'alamat' => '', 'jenis_pendaftaran' => '', 'poliklinik' => '', 'tanggal_layanan' => '',
+    'nama' => $user['fullname'],
+    'rekam_medik' => $lalu['rekam_medik'] ?? '',
+    'tanggal_lahir' => $lalu['tanggal_lahir'] ?? '',
+    'telepon' => $user['telepon'],
+    'alamat' => $lalu['alamat'] ?? '',
+    'jenis_pendaftaran' => $lalu ? 'Pasien Lama' : '',
+    'poliklinik' => isset($_GET['poli']) && is_string($_GET['poli']) && isset(POLIKLINIK[$_GET['poli']]) ? $_GET['poli'] : '',
+    'tanggal_layanan' => '',
 ];
+if ($data['rekam_medik'] === '') {
+    $data['jenis_pendaftaran'] = '';
+}
 $err = [];
 $hariIni = date('Y-m-d');
+$batas = date('Y-m-d', strtotime('+' . BATAS_HARI . ' days'));
 
-// Nomor antrian berurutan per poliklinik dan tanggal. Indeks unik mencegah nomor ganda.
-function simpan_pendaftaran(array $d, int $userId): int
+// Mengembalikan id pendaftaran, atau null jika pasien sudah terdaftar pada jadwal yang sama.
+// Kunci database mencegah nomor antrian dan pendaftaran ganda.
+function simpan_pendaftaran(array $d, int $userId): ?int
 {
-    for ($percobaan = 1; ; $percobaan++) {
+    if ((int) mysqli_fetch_row(mysqli_query(db(), "SELECT GET_LOCK('antrian_bunda', 10)"))[0] !== 1) {
+        throw new RuntimeException('Antrian sedang sibuk.');
+    }
+    try {
+        $sudahAda = mysqli_fetch_row(mysqli_execute_query(db(),
+            "SELECT 1 FROM tbl_pendaftaran WHERE user_id = ? AND nama = ? AND poliklinik = ? AND tanggal_layanan = ? AND status IN ('menunggu', 'dipanggil')",
+            [$userId, $d['nama'], $d['poliklinik'], $d['tanggal_layanan']]));
+        if ($sudahAda) {
+            return null;
+        }
         $nomor = (int) mysqli_fetch_row(mysqli_execute_query(db(),
             'SELECT COALESCE(MAX(nomor_antrian), 0) + 1 FROM tbl_pendaftaran WHERE tanggal_layanan = ? AND poliklinik = ?',
             [$d['tanggal_layanan'], $d['poliklinik']]))[0];
-        try {
-            mysqli_execute_query(db(),
-                'INSERT INTO tbl_pendaftaran (user_id, nama, rekam_medik, tanggal_lahir, telepon, alamat, jenis_pendaftaran, poliklinik, tanggal_layanan, nomor_antrian)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$userId, ...array_values($d), $nomor]);
-            return mysqli_insert_id(db());
-        } catch (mysqli_sql_exception $ex) {
-            // 1062: nomor baru saja diambil pendaftar lain.
-            if ($ex->getCode() !== 1062 || $percobaan >= 5) {
-                throw $ex;
-            }
-        }
+        mysqli_execute_query(db(),
+            'INSERT INTO tbl_pendaftaran (user_id, nama, rekam_medik, tanggal_lahir, telepon, alamat, jenis_pendaftaran, poliklinik, tanggal_layanan, nomor_antrian)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$userId, ...array_values($d), $nomor]);
+        return mysqli_insert_id(db());
+    } finally {
+        mysqli_query(db(), "SELECT RELEASE_LOCK('antrian_bunda')");
     }
 }
 
@@ -40,13 +59,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($data['nama'] === '' || mb_strlen($data['nama']) > 100) {
-        $err['nama'] = 'Isi nama pendaftar.';
+        $err['nama'] = 'Isi nama pasien (maksimal 100 karakter).';
     }
     if (mb_strlen($data['rekam_medik']) > 20 || ($data['jenis_pendaftaran'] === 'Pasien Lama' && $data['rekam_medik'] === '')) {
         $err['rekam_medik'] = 'Pasien lama wajib mengisi nomor rekam medik (maksimal 20 karakter).';
     }
     if (!tanggal_valid($data['tanggal_lahir']) || $data['tanggal_lahir'] > $hariIni) {
-        $err['tanggal_lahir'] = 'Tanggal lahir tidak valid.';
+        $err['tanggal_lahir'] = 'Isi tanggal lahir yang tidak melewati hari ini.';
     }
     if (!preg_match('/^\+?[0-9]{8,15}$/', $data['telepon'])) {
         $err['telepon'] = 'Nomor handphone berisi 8 sampai 15 angka.';
@@ -60,54 +79,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset(POLIKLINIK[$data['poliklinik']])) {
         $err['poliklinik'] = 'Pilih poliklinik.';
     }
-    if (!tanggal_valid($data['tanggal_layanan']) || $data['tanggal_layanan'] < $hariIni) {
-        $err['tanggal_layanan'] = 'Pilih tanggal hari ini atau sesudahnya.';
+    if (!tanggal_valid($data['tanggal_layanan']) || $data['tanggal_layanan'] < $hariIni || $data['tanggal_layanan'] > $batas) {
+        $err['tanggal_layanan'] = 'Pilih tanggal antara hari ini dan ' . BATAS_HARI . ' hari ke depan.';
     }
 
     if (!$err) {
-        $id = simpan_pendaftaran($data, $_SESSION['user_id']);
-        flash('Pendaftaran berhasil.');
-        redirect('../Informasi-page/informasi.php?id=' . $id);
+        $id = simpan_pendaftaran($data, (int) $user['id']);
+        if ($id !== null) {
+            flash('Pendaftaran berhasil. Simpan nomor antrian Anda.');
+            redirect('../Informasi-page/informasi.php?id=' . $id);
+        }
+        $err['poliklinik'] = 'Pasien ini sudah terdaftar di poliklinik dan tanggal tersebut.';
     }
 }
 
-$salah = fn ($k) => isset($err[$k]) ? '<span class="error">' . e($err[$k]) . '</span>' : '';
-$isian = function (string $nama, string $label, string $tipe, string $atribut = 'required') use (&$data, $salah) {
+$sifat = fn (string $k) => isset($err[$k]) ? ' aria-invalid="true" aria-describedby="err-' . $k . '"' : '';
+$salah = fn (string $k) => isset($err[$k]) ? '<span class="error" id="err-' . $k . '">' . e($err[$k]) . '</span>' : '';
+$isian = function (string $nama, string $label, string $tipe, string $atribut) use (&$data, $sifat, $salah) {
     echo '<label for="' . $nama . '">' . $label . '</label>';
-    echo '<input type="' . $tipe . '" id="' . $nama . '" name="' . $nama . '" value="' . e($data[$nama]) . '" ' . $atribut . '>';
+    echo '<input type="' . $tipe . '" id="' . $nama . '" name="' . $nama . '" value="' . e($data[$nama]) . '" ' . $atribut . $sifat($nama) . '>';
     echo $salah($nama);
 };
-$pilihan = function (string $nama, string $label, array $opsi) use (&$data, $salah) {
-    echo '<label for="' . $nama . '">' . $label . '</label><select id="' . $nama . '" name="' . $nama . '" required>';
-    echo '<option value="">Pilih ' . $label . '</option>';
+$pilihan = function (string $nama, string $label, array $opsi) use (&$data, $sifat, $salah) {
+    echo '<label for="' . $nama . '">' . $label . '</label><select id="' . $nama . '" name="' . $nama . '" required' . $sifat($nama) . '>';
+    echo '<option value="">Pilih ' . strtolower($label) . '</option>';
     foreach ($opsi as $o) {
         echo '<option' . ($data[$nama] === $o ? ' selected' : '') . '>' . e($o) . '</option>';
     }
     echo '</select>' . $salah($nama);
 };
 
-halaman_awal('Pendaftaran Online', 'pendaftaran');
+halaman_awal('Daftar berobat', 'pendaftaran');
 ?>
-<div class="dua-kolom">
-    <form method="post" class="form kartu">
-        <h1>Pendaftaran Online</h1>
+<div class="sedang">
+    <h1>Daftar berobat</h1>
+    <p class="pengantar">Semua isian wajib diisi. Ubah nama jika Anda mendaftarkan anggota keluarga.</p>
+    <form method="post" class="form panel">
         <?= csrf_field() ?>
-        <h2>Biodata</h2>
-        <?php
-        $isian('nama', 'Nama', 'text', 'maxlength="100" required');
-        $isian('rekam_medik', 'Nomor Rekam Medik (pasien lama)', 'text', 'maxlength="20"');
-        $isian('tanggal_lahir', 'Tanggal Lahir', 'date', 'max="' . $hariIni . '" required');
-        $isian('telepon', 'Nomor Handphone', 'tel');
-        $isian('alamat', 'Alamat', 'text', 'maxlength="255" required');
-        ?>
-        <h2>Layanan</h2>
-        <?php
-        $pilihan('jenis_pendaftaran', 'Jenis Pendaftaran', JENIS_PENDAFTARAN);
-        $pilihan('poliklinik', 'Poliklinik', array_keys(POLIKLINIK));
-        $isian('tanggal_layanan', 'Tanggal Layanan', 'date', 'min="' . $hariIni . '" required');
-        ?>
-        <button type="submit" class="btn">Simpan</button>
+        <?php if ($err): ?><p class="error" role="alert">Pendaftaran belum tersimpan. Periksa isian yang diberi keterangan.</p><?php endif; ?>
+        <fieldset>
+            <legend>Jadwal kunjungan</legend>
+            <div class="dua">
+                <div><?php $pilihan('poliklinik', 'Poliklinik', array_keys(POLIKLINIK)); ?></div>
+                <div><?php $isian('tanggal_layanan', 'Tanggal kunjungan', 'date', 'min="' . $hariIni . '" max="' . $batas . '" required'); ?></div>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>Data pasien</legend>
+            <?php $isian('nama', 'Nama pasien', 'text', 'maxlength="100" required autocomplete="name"'); ?>
+            <div class="dua">
+                <div><?php $isian('tanggal_lahir', 'Tanggal lahir', 'date', 'max="' . $hariIni . '" required'); ?></div>
+                <div><?php $isian('telepon', 'Nomor handphone', 'tel', 'required autocomplete="tel"'); ?></div>
+            </div>
+            <?php $isian('alamat', 'Alamat', 'text', 'maxlength="255" required autocomplete="street-address"'); ?>
+            <?php $pilihan('jenis_pendaftaran', 'Jenis pendaftaran', JENIS_PENDAFTARAN); ?>
+            <div id="grup-rekam"><?php $isian('rekam_medik', 'Nomor rekam medik (pasien lama)', 'text', 'maxlength="20"'); ?></div>
+        </fieldset>
+        <button type="submit" class="btn">Ambil nomor antrian</button>
     </form>
-    <img class="gambar" src="../../Assets/images/gambar-formpendaftaran.png" alt="Konsultasi pasien dengan dokter">
 </div>
 <?php halaman_akhir(); ?>

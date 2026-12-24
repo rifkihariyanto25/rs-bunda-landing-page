@@ -1,8 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/layout.php';
 
-if (!empty($_SESSION['user_id'])) {
-    redirect('../Pendaftaran/formpendaftaran.php');
+if (pengguna()) {
+    redirect('../Beranda/index.php');
 }
 
 $email = '';
@@ -10,19 +10,17 @@ $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $email = input('email');
-    $user = mysqli_fetch_assoc(mysqli_execute_query(db(), 'SELECT id, password FROM tbl_user WHERE email = ?', [$email]));
+    $user = mysqli_fetch_assoc(mysqli_execute_query(db(), 'SELECT id, password, peran FROM tbl_user WHERE email = ?', [$email]));
 
     if ($user && password_verify((string) ($_POST['password'] ?? ''), $user['password'])) {
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = (int) $user['id'];
-        redirect('../Pendaftaran/formpendaftaran.php');
+        masuk((int) $user['id'], $user['peran']);
     }
     $err = 'Email atau password salah.';
 }
 
 halaman_awal('Masuk', 'login');
 ?>
-<form method="post" class="form kartu sempit">
+<form method="post" class="form panel sempit">
     <h1>Masuk</h1>
     <?= csrf_field() ?>
     <?php if ($err): ?><span class="error" role="alert"><?= e($err) ?></span><?php endif; ?>

@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS tbl_user (
   fullname VARCHAR(100) NOT NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
   telepon VARCHAR(20) NOT NULL,
-  password VARCHAR(255) NOT NULL
+  password VARCHAR(255) NOT NULL,
+  peran ENUM('pasien','petugas') NOT NULL DEFAULT 'pasien'
 );
 
 CREATE TABLE IF NOT EXISTS tbl_pendaftaran (
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS tbl_pendaftaran (
   poliklinik VARCHAR(30) NOT NULL,
   tanggal_layanan DATE NOT NULL,
   nomor_antrian SMALLINT UNSIGNED NOT NULL,
+  status ENUM('menunggu','dipanggil','selesai','tidak_hadir','batal') NOT NULL DEFAULT 'menunggu',
   dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY antrian_unik (tanggal_layanan, poliklinik, nomor_antrian),
   FOREIGN KEY (user_id) REFERENCES tbl_user(id) ON DELETE CASCADE
