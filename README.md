@@ -1,42 +1,40 @@
-# 🏥 Landing Page RS Bunda
+# 🏥 RS Bunda Landing Page
 
 [![Status](https://img.shields.io/badge/Status-Development-yellow.svg)](https://github.com/Zakvsl/RS-Bunda-Website)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
 
-> Website informasi Rumah Sakit Bunda - Memberikan kemudahan akses informasi layanan kesehatan untuk semua
+> Information website for Bunda Hospital (Rumah Sakit Bunda) - Easy access to health service information for everyone
 
 ![image](https://github.com/user-attachments/assets/202ca765-56d8-42a1-9045-96cb93fdec52)
 
+## 📋 Table of Contents
+- [Website Features](#-website-features)
+- [Technologies](#%EF%B8%8F-technologies)
+- [Installation](#-installation)
+- [Development Team](#-development-team)
+- [Project Status](#-project-status)
 
-## 📋 Daftar Isi
-- [Fitur Website](#✨-fitur-website)
-- [Teknologi](#🛠️-teknologi)
-- [Instalasi](#💻-instalasi)
-- [Tim Pengembang](#👥-tim-pengembang)
-- [Lisensi](#📄-lisensi)
+## ✨ Website Features
 
-## ✨ Fitur Website
+### 🏥 Home Page
+- Header with responsive navigation
+- Main hospital banner
+- Featured service information
+- Facility gallery
 
-### 🏥 Halaman Utama
-- Header dengan navigasi responsif
-- Banner utama rumah sakit
-- Informasi layanan unggulan
-- Galeri fasilitas
-
-
-### 🏥 Informasi Layanan
-- Daftar layanan medis
-- Fasilitas rumah sakit
-- Jadwal pelayanan umum
-- Kontak darurat
+### 🏥 Service Information
+- List of medical services
+- Hospital facilities
+- General service schedule
+- Emergency contacts
 
 ### 📱 Responsive Design
-- Tampilan mobile-friendly
-- Menu navigasi adaptif
-- Layout responsif
-- Optimasi gambar
+- Mobile-friendly interface
+- Adaptive navigation menu
+- Responsive layout
+- Image optimization
 
-## 🛠️ Teknologi
+## 🛠️ Technologies
 
 ### Frontend
 - HTML5
@@ -49,45 +47,44 @@
 - VS Code
 - Figma (UI Design)
 
-## 💻 Instalasi
+## 💻 Installation
 
 1. **Clone Repository**
    ```bash
    git clone https://github.com/rifkihariyanto25/Register_Patient_Online.git
    ```
 
-2. **Buka Project**
+2. **Open the Project**
    ```bash
-   cd RS-Bunda-Website
+   cd Register_Patient_Online
    ```
 
-3. **Jalankan Website**
-   - Buka file `index.html` di browser
-   - Atau gunakan live server VS Code
+3. **Run the Website**
+   - Open `Source/index.html` in a browser
+   - Or use the VS Code live server
 
-## 👥 Tim Pengembang
+## 👥 Development Team
 
 - **UI/UX Designer:** [Muhamad Dimas Nurzaky]
 - **Frontend Developer:** [Muhamad Dimas Nurzaky]
 - **Backend Developer:** [Rifki Aditya Hariyanto]
 
+## 📈 Project Status
 
-## 📈 Status Proyek
+- ✅ Phase 1: UI/UX Design
+- 🚧 Phase 2: Landing Page Development
+- ⏳ Phase 3: Testing & Optimization
+- 🔜 Phase 4: Registration Feature Development (Future Plan)
 
-- ✅ Fase 1: Desain UI/UX
-- 🚧 Fase 2: Pengembangan Landing Page
-- ⏳ Fase 3: Testing & Optimasi
-- 🔜 Fase 4: Pengembangan Fitur Pendaftaran (Future Plan)
+## 🔄 Development Plan
 
-## 🔄 Rencana Pengembangan
-
-Fitur yang akan dikembangkan di masa depan:
-- Sistem pendaftaran online
-- Dashboard pasien
-- Manajemen jadwal dokter
-- Sistem antrian online
-- Integrasi pembayaran
+Features planned for the future:
+- Online registration system
+- Patient dashboard
+- Doctor schedule management
+- Online queue system
+- Payment integration
 
 ---
 
-⭐ Star repository ini jika Anda menemukan manfaat dari proyek kami!
+⭐ Star this repository if you find our project useful!
