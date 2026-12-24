@@ -132,6 +132,13 @@ function bayar(int $pendaftaranId, string $metode, int $diterima, int $totalDili
         if ($t['total'] !== $totalDilihat) {
             throw new AturanDilanggar('Tagihan berubah. Periksa kembali rinciannya.');
         }
+        // Pasien dengan penjamin tidak membayar di kasir.
+        $penjamin = baris('SELECT penjamin FROM tbl_pendaftaran WHERE id = ?', [$pendaftaranId])['penjamin'];
+        if ($penjamin !== 'umum') {
+            $metode = 'penjamin';
+        } elseif ($metode === 'penjamin') {
+            throw new AturanDilanggar('Pasien umum tidak memiliki penjamin.');
+        }
         // Nontunai dicatat sebesar total. Uang tunai harus mencukupi.
         $terima = $metode === 'tunai' ? $diterima : $t['total'];
         if ($terima < $t['total'] || $terima > 2000000000) {
@@ -140,6 +147,7 @@ function bayar(int $pendaftaranId, string $metode, int $diterima, int $totalDili
         mysqli_execute_query(db(),
             'INSERT INTO tbl_pembayaran (pendaftaran_id, biaya_konsultasi, biaya_tindakan, biaya_obat, biaya_penunjang, total, metode, diterima, kasir_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$pendaftaranId, $t['biaya_konsultasi'], $t['biaya_tindakan'], $t['biaya_obat'], $t['biaya_penunjang'], $t['total'], $metode, $terima, $kasirId]);
+        notifikasi((int) baris('SELECT user_id FROM tbl_pendaftaran WHERE id = ?', [$pendaftaranId])['user_id'], 'Pembayaran ' . rupiah($t['total']) . ' tercatat. Struk dapat dicetak.');
         catat('pembayaran', 'pendaftaran ' . $pendaftaranId . ', ' . rupiah($t['total']));
     });
 }
@@ -176,6 +184,8 @@ function isi_hasil(int $id, string $hasil, int $petugasId): void
     if (!mysqli_affected_rows(db())) {
         throw new AturanDilanggar('Hasil sudah diisi.');
     }
+    $x = baris('SELECT x.user_id, u.nama FROM tbl_penunjang u JOIN tbl_pendaftaran x ON x.id = u.pendaftaran_id WHERE u.id = ?', [$id]);
+    notifikasi((int) $x['user_id'], 'Hasil ' . $x['nama'] . ' sudah tersedia.');
     catat('hasil penunjang', 'order ' . $id);
 }
 

@@ -37,10 +37,15 @@ halaman_awal('Kasir', 'kasir');
                     <dt>Penunjang</dt><dd><?= rupiah($t['biaya_penunjang']) ?></dd>
                     <dt>Total</dt><dd><strong><?= rupiah($t['total']) ?></strong></dd>
                 </dl>
+                <?php if ($d['penjamin'] !== 'umum'): ?>
+                    <p><?= e(PENJAMIN[$d['penjamin']]) ?>, SEP <?= e($d['sep']) ?>. Pasien tidak membayar.</p>
+                    <input type="hidden" name="metode" value="penjamin">
+                <?php else: ?>
                 <div class="dua">
-                    <div><label for="metode<?= $i ?>">Metode</label><select id="metode<?= $i ?>" name="metode"><?php foreach (METODE as $k => $v): ?><option value="<?= $k ?>"><?= $v ?></option><?php endforeach; ?></select></div>
+                    <div><label for="metode<?= $i ?>">Metode</label><select id="metode<?= $i ?>" name="metode"><?php foreach (array_diff_key(METODE, ['penjamin' => 1]) as $k => $v): ?><option value="<?= $k ?>"><?= $v ?></option><?php endforeach; ?></select></div>
                     <div><label for="diterima<?= $i ?>">Uang diterima (tunai)</label><input type="number" id="diterima<?= $i ?>" name="diterima" min="0"></div>
                 </div>
+                <?php endif; ?>
                 <button type="submit" class="btn">Catat lunas</button>
             </form>
         <?php endforeach; ?>

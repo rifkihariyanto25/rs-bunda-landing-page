@@ -46,6 +46,8 @@ function halaman_awal(string $judul, string $aktif = ''): void
         $menu['informasi'] = ['../Informasi-page/informasi.php', 'Antrian saya'];
     }
     if ($user) {
+        $baru = jumlah_notifikasi((int) $user['id']);
+        $menu['notifikasi'] = ['../Akun/notifikasi.php', 'Notifikasi' . ($baru ? " ($baru)" : '')];
         $menu['akun'] = ['../Akun/profil.php', 'Akun'];
     }
     ?>
@@ -60,7 +62,7 @@ function halaman_awal(string $judul, string $aktif = ''): void
 </head>
 <body>
 <a class="lompat" href="#isi">Lompat ke isi</a>
-<header class="kepala">
+<header class="kepala<?= count($menu) > 8 ? ' padat' : '' ?>">
     <div class="wadah">
         <a class="logo" href="../Beranda/index.php">RSU Bunda <small>Purwokerto</small></a>
         <button type="button" class="tombol-menu" aria-controls="menu" aria-expanded="false" hidden>Menu</button>

@@ -5,7 +5,10 @@ wajib_peran('apoteker');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     try {
-        if (input('aksi') === 'serahkan') {
+        if (input('aksi') === 'masuk') {
+            obat_masuk((int) input('obat_id'), (int) input('jumlah'), (int) input('harga_beli'), input('kedaluwarsa'), input('pemasok'));
+            flash('Penerimaan obat dicatat dan stok ditambah.');
+        } elseif (input('aksi') === 'serahkan') {
             serahkan_obat((int) input('id'));
             flash('Obat diserahkan dan stok diperbarui.');
         } else {
@@ -57,6 +60,23 @@ halaman_awal('Farmasi', 'farmasi');
                 </div>
             </div>
         <?php endforeach; ?>
+    </section>
+    <section class="blok">
+        <h2>Penerimaan obat</h2>
+        <?php if ($obat): ?>
+        <form method="post" class="saring"><?= csrf_field() ?><input type="hidden" name="aksi" value="masuk">
+            <label>Obat <select name="obat_id"><?php foreach ($obat as $o): ?><option value="<?= (int) $o['id'] ?>"><?= e($o['nama']) ?></option><?php endforeach; ?></select></label>
+            <label>Jumlah <input type="number" name="jumlah" min="1" required></label>
+            <label>Harga beli satuan <input type="number" name="harga_beli" min="0" required></label>
+            <label>Kedaluwarsa <input type="date" name="kedaluwarsa" min="<?= date('Y-m-d') ?>" required></label>
+            <label>Pemasok <input type="text" name="pemasok" maxlength="100" required></label>
+            <button type="submit" class="btn">Catat penerimaan</button>
+        </form>
+        <?php endif; ?>
+        <?php if ($dekat = semua('SELECT m.kedaluwarsa, m.jumlah, o.nama FROM tbl_obat_masuk m JOIN tbl_obat o ON o.id = m.obat_id WHERE m.kedaluwarsa <= CURDATE() + INTERVAL 90 DAY ORDER BY m.kedaluwarsa')): ?>
+            <p class="notice peringatan">Penerimaan yang kedaluwarsa dalam 90 hari. Periksa stok fisiknya:</p>
+            <ul><?php foreach ($dekat as $x): ?><li><?= e($x['nama']) ?>, diterima <?= (int) $x['jumlah'] ?>, kedaluwarsa <?= e(format_tanggal($x['kedaluwarsa'])) ?></li><?php endforeach; ?></ul>
+        <?php endif; ?>
     </section>
     <section class="blok">
         <h2>Data obat</h2>

@@ -181,3 +181,7 @@ details.panel summary { cursor: pointer; font-weight: 600; }
 .igd-2 { background: #ffd43b; color: #1c1c1c; }
 .igd-3 { background: #1f6f3f; color: #fff; }
 .igd-4 { background: #111; color: #fff; }
+
+/* Menu staf dengan banyak item. */
+.padat .wadah { padding-top: 8px; padding-bottom: 4px; }
+.padat nav a, .padat nav button { padding: 6px 9px; font-size: .9rem; }

@@ -232,3 +232,27 @@ CREATE TABLE IF NOT EXISTS tbl_operasi (
   tindakan VARCHAR(200) NOT NULL,
   status ENUM('dijadwalkan','selesai','batal') NOT NULL DEFAULT 'dijadwalkan'
 );
+
+-- Tahap 4: notifikasi dan penerimaan obat.
+CREATE TABLE IF NOT EXISTS tbl_notifikasi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  pesan VARCHAR(255) NOT NULL,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  dibaca TINYINT(1) NOT NULL DEFAULT 0,
+  INDEX (user_id, dibaca)
+);
+CREATE TABLE IF NOT EXISTS tbl_obat_masuk (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  obat_id INT NOT NULL,
+  jumlah INT UNSIGNED NOT NULL,
+  harga_beli INT UNSIGNED NOT NULL,
+  kedaluwarsa DATE NOT NULL,
+  pemasok VARCHAR(100) NOT NULL,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE tbl_pendaftaran
+  ADD COLUMN IF NOT EXISTS penjamin ENUM('umum','bpjs','asuransi') NOT NULL DEFAULT 'umum',
+  ADD COLUMN IF NOT EXISTS nomor_penjamin VARCHAR(30) NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS sep VARCHAR(30) NOT NULL DEFAULT '';
+ALTER TABLE tbl_pembayaran MODIFY metode ENUM('tunai','transfer','qris','penjamin') NOT NULL;

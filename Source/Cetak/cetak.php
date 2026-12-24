@@ -25,6 +25,7 @@ halaman_awal($judul);
             <dt>Pasien</dt><dd><?= e($p['nama']) ?></dd>
             <dt>Tanggal lahir</dt><dd><?= e(format_tanggal($p['tanggal_lahir'])) ?></dd>
             <dt>No. rekam medik</dt><dd><?= e($p['rekam_medik'] ?: 'Belum ada') ?></dd>
+            <dt>Penjamin</dt><dd><?= e(PENJAMIN[$p['penjamin']]) ?><?= $p['sep'] !== '' ? ', ' . e($p['sep']) : '' ?></dd>
             <dt>Dokter</dt><dd><?= e($p['dokter']) ?> (<?= e($p['poliklinik']) ?>)</dd>
         </dl>
         <?php if ($jenis === 'struk'): $b = baris('SELECT * FROM tbl_pembayaran WHERE pendaftaran_id = ?', [$p['id']]); ?>
@@ -40,6 +41,7 @@ halaman_awal($judul);
                 <dt>Kembalian</dt><dd><?= rupiah($b['diterima'] - $b['total']) ?></dd>
                 <dt>Waktu bayar</dt><dd><?= e($b['dibayar']) ?></dd>
             </dl>
+            <p><small>Sistem simulasi. Struk ini bukan bukti pembayaran resmi.</small></p>
         <?php elseif ($jenis === 'resep'): ?>
             <ol><?php foreach (rincian_resep((int) $m['id']) as $r): ?><li><strong><?= e($r['nama_obat']) ?></strong>, <?= (int) $r['jumlah'] ?> <?= e($r['satuan']) ?>. <?= e($r['aturan_pakai']) ?></li><?php endforeach; ?></ol>
             <p class="ttd">Tanda tangan dokter</p>

@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS tbl_pendaftaran (
   jadwal_id INT NULL,
   dokter VARCHAR(100) NOT NULL DEFAULT '',
   pasien_id INT NULL,
+  penjamin ENUM('umum','bpjs','asuransi') NOT NULL DEFAULT 'umum',
+  nomor_penjamin VARCHAR(30) NOT NULL DEFAULT '',
+  sep VARCHAR(30) NOT NULL DEFAULT '',
   status ENUM('menunggu','dipanggil','selesai','tidak_hadir','batal') NOT NULL DEFAULT 'menunggu',
   dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY antrian_unik (tanggal_layanan, poliklinik, nomor_antrian),
@@ -195,6 +198,25 @@ CREATE TABLE IF NOT EXISTS tbl_operasi (
   status ENUM('dijadwalkan','selesai','batal') NOT NULL DEFAULT 'dijadwalkan'
 );
 
+-- Tahap 4: notifikasi dan penerimaan obat.
+CREATE TABLE IF NOT EXISTS tbl_notifikasi (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  pesan VARCHAR(255) NOT NULL,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  dibaca TINYINT(1) NOT NULL DEFAULT 0,
+  INDEX (user_id, dibaca)
+);
+CREATE TABLE IF NOT EXISTS tbl_obat_masuk (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  obat_id INT NOT NULL,
+  jumlah INT UNSIGNED NOT NULL,
+  harga_beli INT UNSIGNED NOT NULL,
+  kedaluwarsa DATE NOT NULL,
+  pemasok VARCHAR(100) NOT NULL,
+  waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS tbl_obat (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(100) NOT NULL UNIQUE,
@@ -239,7 +261,7 @@ CREATE TABLE IF NOT EXISTS tbl_pembayaran (
   biaya_obat INT UNSIGNED NOT NULL,
   biaya_penunjang INT UNSIGNED NOT NULL DEFAULT 0,
   total INT UNSIGNED NOT NULL,
-  metode ENUM('tunai','transfer','qris') NOT NULL,
+  metode ENUM('tunai','transfer','qris','penjamin') NOT NULL,
   diterima INT UNSIGNED NOT NULL,
   kasir_id INT NOT NULL,
   dibayar DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP

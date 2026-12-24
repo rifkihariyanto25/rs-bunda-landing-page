@@ -33,6 +33,8 @@ $data = [
     'telepon' => $loket ? '' : $user['telepon'],
     'alamat' => $lalu['alamat'] ?? '',
     'jenis_pendaftaran' => !empty($lalu['rekam_medik']) ? 'Pasien Lama' : '',
+    'penjamin' => 'umum',
+    'nomor_penjamin' => '',
 ];
 $jadwalId = 0;
 $err = [];
@@ -123,6 +125,10 @@ halaman_awal($loket ? 'Daftar di loket' : 'Daftar berobat', 'pendaftaran');
             </select>
             <?= $salah('jenis_pendaftaran') ?>
             <div id="grup-rekam"><?php $isian('rekam_medik', 'Nomor rekam medik (pasien lama, contoh RM000001)', 'text', 'maxlength="20"'); ?></div>
+            <label for="penjamin">Penjamin</label>
+            <select id="penjamin" name="penjamin"><?php foreach (PENJAMIN as $k => $v): ?><option value="<?= $k ?>"<?= $data['penjamin'] === $k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select>
+            <?= $salah('penjamin') ?>
+            <?php $isian('nomor_penjamin', 'Nomor peserta (jika memakai penjamin)', 'text', 'maxlength="30"'); ?>
         </fieldset>
         <button type="submit" class="btn">Ambil nomor antrian</button>
         <?php else: ?>

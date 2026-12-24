@@ -25,8 +25,11 @@ $rekap = semua(
 );
 
 $uang = semua(
-    'SELECT metode, COUNT(*) AS n, SUM(total) AS total FROM tbl_pembayaran WHERE DATE(dibayar) BETWEEN ? AND ? GROUP BY metode', [$dari, $sampai]
+    'SELECT metode, COUNT(*) AS n, SUM(total) AS total FROM
+        (SELECT metode, total, dibayar FROM tbl_pembayaran UNION ALL SELECT metode, total, dibayar FROM tbl_rawat) t
+     WHERE DATE(dibayar) BETWEEN ? AND ? GROUP BY metode', [$dari, $sampai]
 );
+$beli = (int) baris('SELECT COALESCE(SUM(jumlah * harga_beli), 0) AS n FROM tbl_obat_masuk WHERE DATE(waktu) BETWEEN ? AND ?', [$dari, $sampai])['n'];
 
 halaman_awal('Laporan', 'laporan');
 ?>
@@ -54,12 +57,13 @@ halaman_awal('Laporan', 'laporan');
 <?php endif; ?>
 <?php if ($uang): ?>
     <section class="blok">
-        <h2>Penerimaan kasir</h2>
+        <h2>Penerimaan rawat jalan dan rawat inap</h2>
         <dl class="rinci">
             <?php foreach ($uang as $u): ?><dt><?= e(METODE[$u['metode']]) ?> (<?= (int) $u['n'] ?> transaksi)</dt><dd><?= rupiah((int) $u['total']) ?></dd><?php endforeach; ?>
             <dt>Total</dt><dd><strong><?= rupiah((int) array_sum(array_column($uang, 'total'))) ?></strong></dd>
         </dl>
     </section>
 <?php endif; ?>
+<?php if ($beli): ?><section class="blok"><h2>Pembelian obat</h2><p><?= rupiah($beli) ?></p></section><?php endif; ?>
 </div>
 <?php halaman_akhir(); ?>

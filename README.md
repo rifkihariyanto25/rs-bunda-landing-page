@@ -22,6 +22,10 @@
 - Queue number per polyclinic and date
 - Queue ticket with live status, printing, cancellation, and history
 - Staff page to call, finish, or mark patients absent, and counter registration
+- Superadmin, audit log, and database backup
+- Nurse triage, emergency room, inpatient care, and surgery schedule
+- ICD-10 codes, laboratory and radiology
+- Simulated insurance, online payment, and notifications
 - Doctor accounts with examination notes, prescriptions, and referral letters
 - Cashier billing with printable receipts, and pharmacy stock
 - Doctor schedules, daily quota, holidays, and estimated service time
@@ -57,7 +61,7 @@ See [docs/ALUR.md](docs/ALUR.md) for the business rules, and run `php tests/logi
 To create an admin or staff account, register through the website, then run:
 
 ```bash
-php tools/jadikan-petugas.php your-email@example.com admin
+php tools/jadikan-petugas.php your-email@example.com superadmin
 php tools/buat-akun-dokter.php   # one account per doctor, random passwords shown once
 ```
 
@@ -75,7 +79,7 @@ If you already have the `dbbunda` database from an earlier version, import `upgr
 - ✅ Account, online registration, and queue information
 - ✅ Staff queue management
 - ✅ Doctor schedules and reports
-- 🔜 Payment gateway and notification integration
+- 🔜 SATUSEHAT and real third-party integration
 
 ---
 

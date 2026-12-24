@@ -22,7 +22,8 @@ const HALAMAN_PERAN = [
     'kasir' => '../Kasir/kasir.php', 'apoteker' => '../Farmasi/farmasi.php', 'pasien' => '../Pendaftaran/formpendaftaran.php',
 ];
 const LEVEL_IGD = [1 => 'Merah (gawat darurat)', 2 => 'Kuning (darurat)', 3 => 'Hijau (tidak darurat)', 4 => 'Hitam (meninggal)'];
-const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS'];
+const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS', 'penjamin' => 'Ditanggung penjamin'];
+const PENJAMIN = ['umum' => 'Umum (bayar sendiri)', 'bpjs' => 'BPJS Kesehatan (simulasi)', 'asuransi' => 'Asuransi (simulasi)'];
 
 // Nilai bawaan sesuai XAMPP. Di server lain, atur lewat environment variable.
 function db(): mysqli
@@ -214,3 +215,4 @@ function format_tanggal(string $t): string
 require_once __DIR__ . '/antrian.php';
 require_once __DIR__ . '/layanan.php';
 require_once __DIR__ . '/inap.php';
+require_once __DIR__ . '/simulasi.php';

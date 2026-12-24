@@ -139,6 +139,12 @@ function validasi_pasien(array $d): array
     if (mb_strlen($d['rekam_medik']) > 20 || ($d['jenis_pendaftaran'] === 'Pasien Lama' && $d['rekam_medik'] === '')) {
         $err['rekam_medik'] = 'Pasien lama wajib mengisi nomor rekam medik (maksimal 20 karakter).';
     }
+    $penjamin = $d['penjamin'] ?? 'umum';
+    if (!isset(PENJAMIN[$penjamin])) {
+        $err['penjamin'] = 'Pilih penjamin.';
+    } elseif ($penjamin !== 'umum' && ($pesan = verifikasi_penjamin($penjamin, $d['nomor_penjamin'] ?? '')) !== null) {
+        $err['nomor_penjamin'] = $pesan;
+    }
     return $err;
 }
 
@@ -198,6 +204,12 @@ function daftar_antrian(int $userId, array $d, string $poli, string $tanggal, in
                 $poli, $tanggal, $nomor, $jadwalId, $jadwal['dokter'], $pasien['id']]
         );
         $id = mysqli_insert_id(db());
+        $penjamin = $d['penjamin'] ?? 'umum';
+        if ($penjamin !== 'umum') {
+            mysqli_execute_query(db(), 'UPDATE tbl_pendaftaran SET penjamin = ?, nomor_penjamin = ?, sep = ? WHERE id = ?',
+                [$penjamin, $d['nomor_penjamin'], sprintf('SIM-SEP-%06d', $id), $id]);
+        }
+        notifikasi($userId, 'Pendaftaran ' . $poli . ' berhasil. Nomor antrian ' . kode_antrian($poli, $nomor) . ', ' . format_tanggal($tanggal) . '.');
         catat('pendaftaran', $pasien['no_rm'] . ' ke ' . $poli);
         return $id;
     });
@@ -222,7 +234,7 @@ function ubah_status(int $id, string $tujuan, ?string $hariIni = null): void
 {
     $hariIni ??= date('Y-m-d');
     dengan_kunci(function () use ($id, $tujuan, $hariIni) {
-        $p = baris('SELECT jadwal_id, poliklinik, tanggal_layanan, status FROM tbl_pendaftaran WHERE id = ?', [$id]);
+        $p = baris('SELECT user_id, nomor_antrian, jadwal_id, poliklinik, tanggal_layanan, status FROM tbl_pendaftaran WHERE id = ?', [$id]);
         if (!$p || !in_array($tujuan, TRANSISI[$p['status']], true)) {
             throw new AturanDilanggar('Status sudah berubah. Periksa daftar terbaru.');
         }
@@ -236,6 +248,9 @@ function ubah_status(int $id, string $tujuan, ?string $hariIni = null): void
                 [$p['poliklinik'], $p['tanggal_layanan'], $p['jadwal_id']]);
         }
         mysqli_execute_query(db(), 'UPDATE tbl_pendaftaran SET status = ? WHERE id = ?', [$tujuan, $id]);
+        if ($tujuan === 'dipanggil') {
+            notifikasi((int) $p['user_id'], 'Nomor ' . kode_antrian($p['poliklinik'], (int) $p['nomor_antrian']) . ' dipanggil. Silakan menuju ' . $p['poliklinik'] . '.');
+        }
         catat('status antrian', 'pendaftaran ' . $id . ' ke ' . $tujuan);
     });
 }

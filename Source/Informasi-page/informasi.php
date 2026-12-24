@@ -82,6 +82,9 @@ halaman_awal('Antrian saya', 'informasi');
         <?php endif; ?>
     </div>
 
+    <?php if ($dipilih['penjamin'] === 'umum' && belum_bayar((int) $dipilih['id'])): ?>
+        <p class="tanpa-cetak blok"><a class="btn" href="bayar.php?id=<?= (int) $dipilih['id'] ?>">Bayar online (simulasi)</a></p>
+    <?php endif; ?>
     <?php if ($dok = dokumen_tersedia((int) $dipilih['id'])): ?>
         <div class="aksi tanpa-cetak" style="margin-top:12px">
             <?php foreach ($dok as $jenis => $label): ?>

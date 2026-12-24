@@ -8,6 +8,9 @@
 | Dokter | Memanggil pasiennya sendiri, mencatat pemeriksaan, menulis resep dan rujukan |
 | Kasir | Mencatat pembayaran dan mencetak struk |
 | Apoteker | Mengelola obat dan stok, menyerahkan obat |
+| Perawat | Triase, IGD, catatan rawat inap |
+| Lab | Mengisi hasil laboratorium dan radiologi |
+| Superadmin | Seluruh hak admin, mengelola akun admin, membuat akun, audit, backup |
 | Petugas | Administrasi: mendaftarkan pasien di loket, memproses antrian, mengisi rekam medik, melihat dan mengunduh laporan |
 | Admin | Seluruh hak petugas, ditambah mengelola poliklinik, dokter, jadwal, hari libur, dan akun |
 
@@ -75,6 +78,26 @@ Pemanggilan dan penyelesaian hanya berlaku pada tanggal kunjungan. Memanggil nom
 | `Source/includes/app.php` | Sesi, hak akses, dan fungsi bantu |
 | `tests/logika.php` | Uji aturan bisnis (`php tests/logika.php`) |
 
-## Di luar cakupan
+## Modul rumah sakit
 
-Payment gateway, integrasi BPJS, notifikasi WhatsApp atau email, dan reset password lewat email memerlukan akun layanan pihak ketiga, sehingga belum dibuat.
+| Modul | Aturan utama |
+|---|---|
+| Data pasien | Nomor rekam medik dibuat otomatis. Pasien lama dicocokkan dengan nomor dan tanggal lahir |
+| IGD | Urutan menurut tingkat triase (merah, kuning, hijau, hitam), lalu waktu datang |
+| Rawat inap | Satu pasien per tempat tidur. Biaya = hari kalender (minimal 1) x tarif + biaya lain |
+| Operasi | Ruang dan dokter tidak boleh bentrok |
+| Farmasi | Stok bertambah lewat penerimaan dan berkurang saat diserahkan |
+
+## Simulasi layanan pihak ketiga
+
+| Layanan | Perilaku |
+|---|---|
+| BPJS dan asuransi | Nomor diperiksa formatnya. Nomor berakhiran 0 dianggap tidak aktif. SEP berawalan SIM |
+| Pembayaran online | Tombol simulasi mencatat lunas. Tidak ada uang yang berpindah |
+| WhatsApp | Pesan tampil di halaman Notifikasi |
+
+## Belum ada
+
+Integrasi SATUSEHAT, kepegawaian, akuntansi lengkap, pelacakan stok per batch, HTTPS (diatur di server), dan reset password lewat email.
+
+Daftar ICD-10 hanya sebagian kecil kode umum. Verifikasi terhadap daftar resmi sebelum dipakai.

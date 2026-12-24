@@ -157,6 +157,21 @@ $besok = date('Y-m-d\TH:i', strtotime('+1 day'));
 jadwalkan_operasi($baru('Gina'), 1, 'OK 1', $besok, 60, 'Uji');
 cek('operasi bentrok ditolak', ditolak(fn () => jadwalkan_operasi($baru('Hana'), 1, 'OK 2', $besok, 30, 'x'), 'sudah terjadwal'));
 
+// Simulasi penjamin, notifikasi, dan obat masuk.
+cek('BPJS format salah', verifikasi_penjamin('bpjs', '123') !== null);
+cek('BPJS tidak aktif', str_contains(verifikasi_penjamin('bpjs', '1234567890120'), 'tidak aktif'));
+$g = daftar_antrian(1, $pasien('Ira') + ['penjamin' => 'bpjs', 'nomor_penjamin' => '1234567890123'], 'Poli THT', $hariIni, 1, $kini);
+cek('SEP simulasi', str_starts_with($data($g)['sep'], 'SIM-SEP-'));
+cek('notifikasi pendaftaran', jumlah_notifikasi(1) > 0);
+ubah_status($g, 'dipanggil');
+simpan_pemeriksaan(2, $g, $isi, []);
+bayar($g, 'tunai', 0, tagihan($g)['total'], 1);
+cek('penjamin menanggung', baris('SELECT metode FROM tbl_pembayaran WHERE pendaftaran_id = ?', [$g])['metode'] === 'penjamin');
+$stok = (int) baris('SELECT stok FROM tbl_obat')['stok'];
+obat_masuk(1, 10, 500, date('Y-m-d', strtotime('+1 year')), 'Uji');
+cek('stok bertambah', (int) baris('SELECT stok FROM tbl_obat')['stok'] === $stok + 10);
+cek('obat kedaluwarsa ditolak', ditolak(fn () => obat_masuk(1, 1, 1, '2000-01-01', 'x'), 'kedaluwarsa'));
+
 mysqli_query($server, "DROP DATABASE $nama");
 echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
 exit($gagal ? 1 : 0);
