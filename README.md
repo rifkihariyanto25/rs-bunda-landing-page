@@ -48,7 +48,7 @@ The Plus Jakarta Sans font is bundled under the SIL Open Font License.
 
 The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.
 
-No doctor schedule ships with the app, so registration opens only after an admin adds one. For a trial run, import `contoh-jadwal.sql` (fictitious data).
+No doctor schedule ships with the app, so registration opens only after an admin adds one. For a trial run, import `contoh-jadwal.sql`: two fictitious doctors per polyclinic, shown on the Dokter page.
 
 See [docs/ALUR.md](docs/ALUR.md) for the business rules, and run `php tests/logika.php` to test them.
 

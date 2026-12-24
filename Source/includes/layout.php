@@ -5,7 +5,7 @@ require_once __DIR__ . '/app.php';
 function halaman_awal(string $judul, string $aktif = ''): void
 {
     $user = pengguna();
-    $menu = ['beranda' => ['../Beranda/index.php', 'Beranda'], 'jadwal' => ['../Jadwal/jadwal.php', 'Jadwal dokter']];
+    $menu = ['beranda' => ['../Beranda/index.php', 'Beranda'], 'jadwal' => ['../Jadwal/jadwal.php', 'Dokter']];
     if (petugas($user)) {
         $menu['petugas'] = ['../Admin/antrian.php', 'Antrian'];
         $menu['pendaftaran'] = ['../Pendaftaran/formpendaftaran.php', 'Daftar di loket'];

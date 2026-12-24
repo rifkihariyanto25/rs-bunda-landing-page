@@ -56,6 +56,32 @@ function libur(string $tanggal): ?string
     return baris('SELECT keterangan FROM tbl_libur WHERE tanggal = ?', [$tanggal])['keterangan'] ?? null;
 }
 
+// Tanggal praktik terdekat dari daftar jadwal (hari dan jam selesai), atau null jika tidak ada.
+function praktik_berikutnya(array $jadwal, array $tanggalLibur, ?DateTimeInterface $kini = null): ?string
+{
+    $kini ??= new DateTime();
+    for ($i = 0; $i <= BATAS_HARI; $i++) {
+        $tgl = DateTime::createFromInterface($kini)->modify("+$i days");
+        if (in_array($tgl->format('Y-m-d'), $tanggalLibur, true)) {
+            continue;
+        }
+        foreach ($jadwal as $j) {
+            if ((int) $j['hari'] === (int) $tgl->format('N') && ($i > 0 || $kini->format('H:i:s') < $j['jam_selesai'])) {
+                return $tgl->format('Y-m-d');
+            }
+        }
+    }
+    return null;
+}
+
+// Huruf awal nama dokter, tanpa gelar, untuk pengganti foto.
+function inisial(string $nama): string
+{
+    $bersih = preg_replace('/^(drg?\.|Dr\.)\s*|,.*$/iu', '', $nama);
+    $kata = preg_split('/\s+/', trim($bersih), -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
+    return mb_strtoupper(mb_substr($kata[0], 0, 1) . (count($kata) > 1 ? mb_substr(end($kata), 0, 1) : ''));
+}
+
 // Jadwal praktik satu poliklinik pada satu tanggal, beserta sisa kuota dan alasan jika tertutup.
 function jadwal_tersedia(string $poli, string $tanggal, ?DateTimeInterface $kini = null): array
 {

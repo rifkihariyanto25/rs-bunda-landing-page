@@ -84,6 +84,12 @@ for ($i = 0; $i < BATAS_GAGAL_LOGIN; $i++) {
 cek('login diblokir setelah 5 kegagalan', login_diblokir('A@x.test') && !login_diblokir('b@x.test'));
 cek('sel CSV berisi rumus dinetralkan', sel_csv('=1+1') === "'=1+1" && sel_csv('Ana') === 'Ana');
 
+$senin = [['hari' => 1, 'jam_selesai' => '12:00:00']];
+cek('praktik berikutnya hari ini', praktik_berikutnya($senin, [], new DateTime('2030-01-07 09:00')) === '2030-01-07');
+cek('praktik berikutnya setelah jam selesai', praktik_berikutnya($senin, [], new DateTime('2030-01-07 13:00')) === '2030-01-14');
+cek('praktik berikutnya melewati libur', praktik_berikutnya($senin, ['2030-01-07'], new DateTime('2030-01-07 09:00')) === '2030-01-14');
+cek('inisial tanpa gelar', inisial('dr. Contoh Ayu, Sp.M') === 'CA');
+
 mysqli_query($server, "DROP DATABASE $nama");
 echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
 exit($gagal ? 1 : 0);
