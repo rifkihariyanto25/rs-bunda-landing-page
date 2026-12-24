@@ -49,7 +49,13 @@ function simpan_pemeriksaan(int $userId, int $pendaftaranId, array $isi, array $
         throw new AturanDilanggar('Biaya tindakan tidak valid.');
     }
 
-    transaksi(function () use ($userId, $dokter, $pendaftaranId, $isi, $resep) {
+    $icd = $isi['icd_kode'] ?? '';
+    if ($icd !== '' && !baris('SELECT 1 AS a FROM tbl_icd WHERE kode = ?', [$icd])) {
+        throw new AturanDilanggar('Kode ICD-10 tidak dikenal.');
+    }
+    $order = array_unique(array_map('intval', $isi['penunjang'] ?? []));
+
+    transaksi(function () use ($userId, $dokter, $pendaftaranId, $isi, $resep, $icd, $order) {
         $p = pasien_dokter($pendaftaranId, (int) $dokter['id']);
         if (!$p || $p['status'] !== 'dipanggil') {
             throw new AturanDilanggar('Hanya pasien Anda yang sedang dipanggil yang dapat diperiksa.');
@@ -58,6 +64,15 @@ function simpan_pemeriksaan(int $userId, int $pendaftaranId, array $isi, array $
             'INSERT INTO tbl_pemeriksaan (pendaftaran_id, dokter_user_id, keluhan, diagnosis, tindakan, biaya_tindakan, rujukan_tujuan, rujukan_alasan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [$pendaftaranId, $userId, $isi['keluhan'], $isi['diagnosis'], $isi['tindakan'], $isi['biaya_tindakan'], $isi['rujukan_tujuan'], $isi['rujukan_alasan']]);
         $pemeriksaanId = mysqli_insert_id(db());
+        mysqli_execute_query(db(), 'UPDATE tbl_pemeriksaan SET icd_kode = ? WHERE id = ?', [$icd, $pemeriksaanId]);
+        foreach ($order as $jenisId) {
+            $j = baris('SELECT * FROM tbl_penunjang_jenis WHERE id = ?', [$jenisId]);
+            if (!$j) {
+                throw new AturanDilanggar('Jenis pemeriksaan penunjang tidak dikenal.');
+            }
+            mysqli_execute_query(db(), 'INSERT INTO tbl_penunjang (pendaftaran_id, jenis_id, nama, tarif) VALUES (?, ?, ?, ?)',
+                [$pendaftaranId, $j['id'], $j['nama'], $j['tarif']]);
+        }
         foreach ($resep as $r) {
             $obat = baris('SELECT * FROM tbl_obat WHERE id = ? AND aktif = 1', [$r['obat_id']]);
             if (!$obat || $r['jumlah'] < 1 || $r['jumlah'] > 1000 || $r['aturan'] === '' || mb_strlen($r['aturan']) > 100) {
@@ -95,6 +110,7 @@ function tagihan(int $pendaftaranId): ?array
         'biaya_konsultasi' => (int) $p['biaya_konsultasi'],
         'biaya_tindakan' => (int) $p['biaya_tindakan'],
         'biaya_obat' => $obat,
+        'biaya_penunjang' => (int) baris('SELECT COALESCE(SUM(tarif), 0) AS n FROM tbl_penunjang WHERE pendaftaran_id = ?', [$pendaftaranId])['n'],
     ];
     return $t + ['total' => array_sum($t), 'pemeriksaan_id' => (int) $p['pemeriksaan_id']];
 }
@@ -122,8 +138,8 @@ function bayar(int $pendaftaranId, string $metode, int $diterima, int $totalDili
             throw new AturanDilanggar('Uang yang diterima kurang dari total tagihan.');
         }
         mysqli_execute_query(db(),
-            'INSERT INTO tbl_pembayaran (pendaftaran_id, biaya_konsultasi, biaya_tindakan, biaya_obat, total, metode, diterima, kasir_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [$pendaftaranId, $t['biaya_konsultasi'], $t['biaya_tindakan'], $t['biaya_obat'], $t['total'], $metode, $terima, $kasirId]);
+            'INSERT INTO tbl_pembayaran (pendaftaran_id, biaya_konsultasi, biaya_tindakan, biaya_obat, biaya_penunjang, total, metode, diterima, kasir_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$pendaftaranId, $t['biaya_konsultasi'], $t['biaya_tindakan'], $t['biaya_obat'], $t['biaya_penunjang'], $t['total'], $metode, $terima, $kasirId]);
         catat('pembayaran', 'pendaftaran ' . $pendaftaranId . ', ' . rupiah($t['total']));
     });
 }
@@ -151,10 +167,22 @@ function serahkan_obat(int $pemeriksaanId): void
     });
 }
 
+function isi_hasil(int $id, string $hasil, int $petugasId): void
+{
+    if ($hasil === '' || mb_strlen($hasil) > 5000) {
+        throw new AturanDilanggar('Isi hasil pemeriksaan (maksimal 5000 karakter).');
+    }
+    mysqli_execute_query(db(), 'UPDATE tbl_penunjang SET hasil = ?, petugas_id = ?, selesai = NOW() WHERE id = ? AND selesai IS NULL', [$hasil, $petugasId, $id]);
+    if (!mysqli_affected_rows(db())) {
+        throw new AturanDilanggar('Hasil sudah diisi.');
+    }
+    catat('hasil penunjang', 'order ' . $id);
+}
+
 // Siapa boleh mencetak apa. Kasir tidak melihat diagnosis.
 function boleh_cetak(string $jenis, array $pendaftaran, array $user): bool
 {
-    $peran = ['struk' => ['kasir'], 'resep' => ['apoteker'], 'rujukan' => ['petugas']][$jenis] ?? null;
+    $peran = ['struk' => ['kasir'], 'resep' => ['apoteker'], 'rujukan' => ['petugas'], 'hasil' => ['lab']][$jenis] ?? null;
     if ($peran === null) {
         return false;
     }
@@ -180,6 +208,9 @@ function dokumen_tersedia(int $pendaftaranId): array
     }
     if ($m && $m['rujukan_tujuan'] !== '') {
         $dok['rujukan'] = 'Cetak rujukan';
+    }
+    if (baris('SELECT 1 AS a FROM tbl_penunjang WHERE pendaftaran_id = ? AND selesai IS NOT NULL', [$pendaftaranId])) {
+        $dok['hasil'] = 'Cetak hasil penunjang';
     }
     return $dok;
 }

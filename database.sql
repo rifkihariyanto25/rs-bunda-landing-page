@@ -114,6 +114,37 @@ CREATE TABLE IF NOT EXISTS tbl_triase (
   waktu DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Tahap 2: ICD-10, laboratorium, dan radiologi.
+CREATE TABLE IF NOT EXISTS tbl_icd (
+  kode VARCHAR(8) PRIMARY KEY,
+  nama VARCHAR(150) NOT NULL
+);
+INSERT IGNORE INTO tbl_icd (kode, nama) VALUES
+  ('A09','Diare dan gastroenteritis'), ('E11','Diabetes melitus tipe 2'), ('H10','Konjungtivitis'), ('H25','Katarak senilis'),
+  ('H52','Gangguan refraksi dan akomodasi'), ('H66','Otitis media supuratif'), ('I10','Hipertensi esensial'), ('I25','Penyakit jantung iskemik kronik'),
+  ('J00','Nasofaringitis akut'), ('J06.9','Infeksi saluran napas atas akut'), ('J18','Pneumonia'), ('J45','Asma'),
+  ('K30','Dispepsia fungsional'), ('K35','Apendisitis akut'), ('R50','Demam, penyebab belum diketahui'), ('Z00','Pemeriksaan umum'), ('Z34','Pengawasan kehamilan normal');
+CREATE TABLE IF NOT EXISTS tbl_penunjang_jenis (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kategori ENUM('Laboratorium','Radiologi') NOT NULL,
+  nama VARCHAR(100) NOT NULL UNIQUE,
+  tarif INT UNSIGNED NOT NULL DEFAULT 0
+);
+INSERT IGNORE INTO tbl_penunjang_jenis (kategori, nama) VALUES
+  ('Laboratorium','Darah lengkap'), ('Laboratorium','Gula darah'), ('Laboratorium','Urinalisis'),
+  ('Radiologi','Rontgen dada'), ('Radiologi','USG abdomen');
+CREATE TABLE IF NOT EXISTS tbl_penunjang (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pendaftaran_id INT NOT NULL,
+  jenis_id INT NOT NULL,
+  nama VARCHAR(100) NOT NULL,
+  tarif INT UNSIGNED NOT NULL,
+  hasil TEXT NULL,
+  petugas_id INT NULL,
+  selesai DATETIME NULL,
+  INDEX (pendaftaran_id)
+);
+
 CREATE TABLE IF NOT EXISTS tbl_obat (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(100) NOT NULL UNIQUE,
@@ -128,6 +159,7 @@ CREATE TABLE IF NOT EXISTS tbl_pemeriksaan (
   pendaftaran_id INT NOT NULL UNIQUE,
   dokter_user_id INT NOT NULL,
   keluhan TEXT NOT NULL,
+  icd_kode VARCHAR(8) NOT NULL DEFAULT '',
   diagnosis TEXT NOT NULL,
   tindakan TEXT NOT NULL,
   biaya_tindakan INT UNSIGNED NOT NULL DEFAULT 0,
@@ -155,6 +187,7 @@ CREATE TABLE IF NOT EXISTS tbl_pembayaran (
   biaya_konsultasi INT UNSIGNED NOT NULL,
   biaya_tindakan INT UNSIGNED NOT NULL,
   biaya_obat INT UNSIGNED NOT NULL,
+  biaya_penunjang INT UNSIGNED NOT NULL DEFAULT 0,
   total INT UNSIGNED NOT NULL,
   metode ENUM('tunai','transfer','qris') NOT NULL,
   diterima INT UNSIGNED NOT NULL,

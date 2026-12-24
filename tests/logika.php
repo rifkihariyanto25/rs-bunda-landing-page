@@ -126,6 +126,17 @@ cek('nomor rekam medik otomatis', (bool) preg_match('/^RM\d{6}$/', $rm));
 cek('pasien yang sama memakai rekam medik yang sama', data_induk($pasien('Ana'))['no_rm'] === $rm);
 cek('rekam medik milik tanggal lahir lain ditolak', ditolak(fn () => data_induk(['rekam_medik' => $rm, 'tanggal_lahir' => '1999-01-01'] + $pasien('X')), 'tidak cocok'));
 
+// Penunjang dan ICD-10.
+$q("UPDATE tbl_penunjang_jenis SET tarif = 75000");
+$f = $daftar('Fani');
+ubah_status($f, 'dipanggil');
+cek('ICD tidak dikenal ditolak', ditolak(fn () => simpan_pemeriksaan(2, $f, ['icd_kode' => 'XXX'] + $isi, []), 'ICD-10'));
+simpan_pemeriksaan(2, $f, ['icd_kode' => 'J00', 'penunjang' => [1, 4]] + $isi, []);
+cek('penunjang masuk tagihan', tagihan($f)['biaya_penunjang'] === 150000);
+isi_hasil(1, 'Normal', 1);
+cek('hasil tidak dapat ditimpa', ditolak(fn () => isi_hasil(1, 'Lain', 1), 'sudah diisi'));
+cek('dokumen hasil tersedia', isset(dokumen_tersedia($f)['hasil']));
+
 mysqli_query($server, "DROP DATABASE $nama");
 echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
 exit($gagal ? 1 : 0);

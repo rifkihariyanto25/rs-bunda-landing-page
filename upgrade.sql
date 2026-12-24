@@ -149,3 +149,36 @@ INSERT INTO tbl_pasien (nama, tanggal_lahir, telepon, alamat)
 UPDATE tbl_pasien SET no_rm = CONCAT('RM', LPAD(id, 6, '0')) WHERE no_rm IS NULL;
 UPDATE tbl_pendaftaran x JOIN tbl_pasien p ON p.nama = x.nama AND p.tanggal_lahir = x.tanggal_lahir AND p.telepon = x.telepon
   SET x.pasien_id = p.id, x.rekam_medik = p.no_rm WHERE x.pasien_id IS NULL;
+
+-- Tahap 2: ICD-10, laboratorium, dan radiologi.
+CREATE TABLE IF NOT EXISTS tbl_icd (
+  kode VARCHAR(8) PRIMARY KEY,
+  nama VARCHAR(150) NOT NULL
+);
+INSERT IGNORE INTO tbl_icd (kode, nama) VALUES
+  ('A09','Diare dan gastroenteritis'), ('E11','Diabetes melitus tipe 2'), ('H10','Konjungtivitis'), ('H25','Katarak senilis'),
+  ('H52','Gangguan refraksi dan akomodasi'), ('H66','Otitis media supuratif'), ('I10','Hipertensi esensial'), ('I25','Penyakit jantung iskemik kronik'),
+  ('J00','Nasofaringitis akut'), ('J06.9','Infeksi saluran napas atas akut'), ('J18','Pneumonia'), ('J45','Asma'),
+  ('K30','Dispepsia fungsional'), ('K35','Apendisitis akut'), ('R50','Demam, penyebab belum diketahui'), ('Z00','Pemeriksaan umum'), ('Z34','Pengawasan kehamilan normal');
+CREATE TABLE IF NOT EXISTS tbl_penunjang_jenis (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kategori ENUM('Laboratorium','Radiologi') NOT NULL,
+  nama VARCHAR(100) NOT NULL UNIQUE,
+  tarif INT UNSIGNED NOT NULL DEFAULT 0
+);
+INSERT IGNORE INTO tbl_penunjang_jenis (kategori, nama) VALUES
+  ('Laboratorium','Darah lengkap'), ('Laboratorium','Gula darah'), ('Laboratorium','Urinalisis'),
+  ('Radiologi','Rontgen dada'), ('Radiologi','USG abdomen');
+CREATE TABLE IF NOT EXISTS tbl_penunjang (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pendaftaran_id INT NOT NULL,
+  jenis_id INT NOT NULL,
+  nama VARCHAR(100) NOT NULL,
+  tarif INT UNSIGNED NOT NULL,
+  hasil TEXT NULL,
+  petugas_id INT NULL,
+  selesai DATETIME NULL,
+  INDEX (pendaftaran_id)
+);
+ALTER TABLE tbl_pemeriksaan ADD COLUMN IF NOT EXISTS icd_kode VARCHAR(8) NOT NULL DEFAULT '';
+ALTER TABLE tbl_pembayaran ADD COLUMN IF NOT EXISTS biaya_penunjang INT UNSIGNED NOT NULL DEFAULT 0;

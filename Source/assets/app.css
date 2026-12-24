@@ -168,3 +168,6 @@ details.panel summary { cursor: pointer; font-weight: 600; }
 .dokumen .ttd { margin-top: 72px; text-align: right; }
 @media print { .dokumen { border: 0; box-shadow: none; padding: 0; } }
 .dokumen .rinci { grid-template-columns: minmax(130px, 170px) 1fr; }
+
+.form label.pilihan { display: flex; gap: 10px; align-items: center; font-weight: 400; margin-top: 8px; }
+.form label.pilihan input { width: auto; }

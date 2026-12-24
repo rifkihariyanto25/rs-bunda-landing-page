@@ -10,7 +10,7 @@ if (!$p || $p['status'] !== 'dipanggil') {
 }
 
 const BARIS_RESEP = 5;
-$isi = ['keluhan' => '', 'diagnosis' => '', 'tindakan' => '', 'biaya_tindakan' => 0, 'rujukan_tujuan' => '', 'rujukan_alasan' => ''];
+$isi = ['keluhan' => '', 'diagnosis' => '', 'tindakan' => '', 'biaya_tindakan' => 0, 'rujukan_tujuan' => '', 'rujukan_alasan' => '', 'icd_kode' => ''];
 $baris = array_fill(0, BARIS_RESEP, ['obat_id' => 0, 'jumlah' => 0, 'aturan' => '']);
 $err = '';
 $triase = baris('SELECT * FROM tbl_triase WHERE pendaftaran_id = ?', [$id]);
@@ -22,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $isi[$k] = input($k);
     }
     $isi['biaya_tindakan'] = (int) $isi['biaya_tindakan'];
+    $isi['penunjang'] = array_map('intval', (array) ($_POST['penunjang'] ?? []));
     foreach ($baris as $i => &$r) {
         $r = [
             'obat_id' => (int) ($_POST['obat'][$i] ?? 0),
@@ -63,12 +64,19 @@ halaman_awal('Periksa pasien', 'periksa');
     <?php if ($riwayat): ?>
         <details class="panel"><summary>Riwayat pemeriksaan (<?= count($riwayat) ?>)</summary>
             <?php foreach ($riwayat as $r): ?><p><strong><?= e(format_tanggal($r['tanggal_layanan'])) ?>, <?= e($r['poliklinik']) ?>.</strong> <?= e($r['diagnosis']) ?><?= $r['tindakan'] !== '' ? '. Tindakan: ' . e($r['tindakan']) : '' ?></p><?php endforeach; ?>
+            <?php foreach (semua('SELECT u.nama, u.hasil, x.tanggal_layanan FROM tbl_penunjang u JOIN tbl_pendaftaran x ON x.id = u.pendaftaran_id WHERE x.pasien_id = ? AND u.selesai IS NOT NULL ORDER BY u.id DESC LIMIT 10', [$p['pasien_id']]) as $h): ?>
+                <p><strong><?= e($h['nama']) ?>, <?= e(format_tanggal($h['tanggal_layanan'])) ?>.</strong> <?= e($h['hasil']) ?></p>
+            <?php endforeach; ?>
         </details>
     <?php endif; ?>
     <form method="post" class="form panel blok">
         <?= csrf_field() ?>
         <?php if ($err): ?><p class="error" role="alert"><?= e($err) ?></p><?php endif; ?>
         <label for="keluhan">Keluhan</label><textarea id="keluhan" name="keluhan" rows="3" required><?= e($isi['keluhan']) ?></textarea>
+        <label for="icd_kode">Kode ICD-10</label>
+        <select id="icd_kode" name="icd_kode"><option value="">Tanpa kode</option>
+            <?php foreach (semua('SELECT * FROM tbl_icd ORDER BY kode') as $k): ?><option value="<?= e($k['kode']) ?>"<?= $isi['icd_kode'] === $k['kode'] ? ' selected' : '' ?>><?= e($k['kode'] . ' ' . $k['nama']) ?></option><?php endforeach; ?>
+        </select>
         <label for="diagnosis">Diagnosis</label><textarea id="diagnosis" name="diagnosis" rows="3" required><?= e($isi['diagnosis']) ?></textarea>
         <label for="tindakan">Tindakan</label><textarea id="tindakan" name="tindakan" rows="2"><?= e($isi['tindakan']) ?></textarea>
         <label for="biaya_tindakan">Biaya tindakan (Rp)</label><input type="number" id="biaya_tindakan" name="biaya_tindakan" min="0" value="<?= (int) $isi['biaya_tindakan'] ?>">
@@ -84,6 +92,12 @@ halaman_awal('Periksa pasien', 'periksa');
                     <input type="text" name="aturan[<?= $i ?>]" maxlength="100" value="<?= e($r['aturan']) ?>" placeholder="Aturan pakai" aria-label="Aturan pakai obat <?= $n ?>">
                 </div>
             <?php endforeach; endif; ?>
+        </fieldset>
+        <fieldset>
+            <legend>Pemeriksaan penunjang</legend>
+            <?php foreach (semua('SELECT * FROM tbl_penunjang_jenis ORDER BY kategori, nama') as $j): ?>
+                <label class="pilihan"><input type="checkbox" name="penunjang[]" value="<?= (int) $j['id'] ?>"<?= in_array((int) $j['id'], $isi['penunjang'] ?? [], true) ? ' checked' : '' ?>> <?= e($j['nama']) ?> (<?= e($j['kategori']) ?>)</label>
+            <?php endforeach; ?>
         </fieldset>
         <fieldset>
             <legend>Rujukan (isi jika perlu)</legend>

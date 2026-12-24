@@ -10,7 +10,7 @@ if (!$p || !boleh_cetak($jenis, $p, $user) || !isset(dokumen_tersedia((int) $p['
     die('Dokumen tidak ditemukan.');
 }
 $m = baris('SELECT * FROM tbl_pemeriksaan WHERE pendaftaran_id = ?', [$p['id']]);
-$judul = ['struk' => 'Struk pembayaran', 'resep' => 'Resep obat', 'rujukan' => 'Surat rujukan'][$jenis];
+$judul = ['struk' => 'Struk pembayaran', 'resep' => 'Resep obat', 'rujukan' => 'Surat rujukan', 'hasil' => 'Hasil pemeriksaan penunjang'][$jenis];
 
 catat('cetak ' . $jenis, 'pendaftaran ' . $p['id']);
 halaman_awal($judul);
@@ -33,6 +33,7 @@ halaman_awal($judul);
                 <dt>Konsultasi</dt><dd><?= rupiah((int) $b['biaya_konsultasi']) ?></dd>
                 <dt>Tindakan</dt><dd><?= rupiah((int) $b['biaya_tindakan']) ?></dd>
                 <dt>Obat</dt><dd><?= rupiah((int) $b['biaya_obat']) ?></dd>
+                <dt>Penunjang</dt><dd><?= rupiah((int) $b['biaya_penunjang']) ?></dd>
                 <dt>Total</dt><dd><strong><?= rupiah((int) $b['total']) ?></strong></dd>
                 <dt>Metode</dt><dd><?= e(METODE[$b['metode']]) ?></dd>
                 <dt>Diterima</dt><dd><?= rupiah((int) $b['diterima']) ?></dd>
@@ -42,11 +43,16 @@ halaman_awal($judul);
         <?php elseif ($jenis === 'resep'): ?>
             <ol><?php foreach (rincian_resep((int) $m['id']) as $r): ?><li><strong><?= e($r['nama_obat']) ?></strong>, <?= (int) $r['jumlah'] ?> <?= e($r['satuan']) ?>. <?= e($r['aturan_pakai']) ?></li><?php endforeach; ?></ol>
             <p class="ttd">Tanda tangan dokter</p>
+        <?php elseif ($jenis === 'hasil'): ?>
+            <?php foreach (semua('SELECT * FROM tbl_penunjang WHERE pendaftaran_id = ? AND selesai IS NOT NULL ORDER BY id', [$p['id']]) as $h): ?>
+                <h2><?= e($h['nama']) ?></h2>
+                <p><?= nl2br(e($h['hasil'])) ?></p>
+            <?php endforeach; ?>
         <?php else: ?>
             <p>Mohon pemeriksaan dan penanganan lebih lanjut untuk pasien tersebut.</p>
             <dl class="rinci">
                 <dt>Dirujuk ke</dt><dd><?= e($m['rujukan_tujuan']) ?></dd>
-                <dt>Diagnosis</dt><dd><?= e($m['diagnosis']) ?></dd>
+                <dt>Diagnosis</dt><dd><?= e(trim($m['icd_kode'] . ' ' . $m['diagnosis'])) ?></dd>
                 <dt>Alasan</dt><dd><?= e($m['rujukan_alasan']) ?></dd>
             </dl>
             <p class="ttd">Tanda tangan dokter</p>

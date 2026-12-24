@@ -34,6 +34,7 @@ halaman_awal('Kasir', 'kasir');
                     <dt>Konsultasi</dt><dd><?= rupiah($t['biaya_konsultasi']) ?></dd>
                     <dt>Tindakan</dt><dd><?= rupiah($t['biaya_tindakan']) ?></dd>
                     <dt>Obat</dt><dd><?= rupiah($t['biaya_obat']) ?></dd>
+                    <dt>Penunjang</dt><dd><?= rupiah($t['biaya_penunjang']) ?></dd>
                     <dt>Total</dt><dd><strong><?= rupiah($t['total']) ?></strong></dd>
                 </dl>
                 <div class="dua">

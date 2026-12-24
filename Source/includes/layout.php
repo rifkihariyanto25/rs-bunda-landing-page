@@ -19,6 +19,9 @@ function halaman_awal(string $judul, string $aktif = ''): void
     if ($peran === 'perawat' || adalah_admin($user)) {
         $menu['triase'] = ['../Perawat/triase.php', 'Triase'];
     }
+    if ($peran === 'lab' || adalah_admin($user)) {
+        $menu['penunjang'] = ['../Penunjang/penunjang.php', 'Lab dan radiologi'];
+    }
     if ($peran === 'kasir' || adalah_admin($user)) {
         $menu['kasir'] = ['../Kasir/kasir.php', 'Kasir'];
     }

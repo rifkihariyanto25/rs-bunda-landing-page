@@ -106,3 +106,5 @@ INSERT INTO tbl_jadwal (dokter_id, hari, jam_mulai, jam_selesai, kuota, menit_pe
 UPDATE tbl_poli SET tarif = 100000 WHERE tarif = 0;
 INSERT IGNORE INTO tbl_obat (nama, satuan, harga, stok) VALUES
   ('Obat Contoh A', 'tablet', 1000, 500), ('Obat Contoh B', 'kapsul', 2500, 300), ('Obat Contoh C', 'botol', 15000, 50);
+
+UPDATE tbl_penunjang_jenis SET tarif = 75000 WHERE tarif = 0;

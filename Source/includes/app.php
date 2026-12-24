@@ -18,7 +18,7 @@ const BATAS_GAGAL_LOGIN = 5; // per 15 menit untuk satu email dan alamat IP
 const PERAN = ['pasien', 'petugas', 'dokter', 'kasir', 'apoteker', 'perawat', 'lab', 'admin', 'superadmin'];
 const HALAMAN_PERAN = [
     'petugas' => '../Admin/antrian.php', 'admin' => '../Admin/antrian.php', 'dokter' => '../Dokter/antrian.php',
-    'superadmin' => '../Super/audit.php', 'perawat' => '../Perawat/triase.php',
+    'superadmin' => '../Super/audit.php', 'perawat' => '../Perawat/triase.php', 'lab' => '../Penunjang/penunjang.php',
     'kasir' => '../Kasir/kasir.php', 'apoteker' => '../Farmasi/farmasi.php', 'pasien' => '../Pendaftaran/formpendaftaran.php',
 ];
 const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS'];
