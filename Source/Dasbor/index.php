@@ -33,11 +33,12 @@ if ($peran === 'perawat' || petugas($user)) {
     $tugas[] = [$hitung("SELECT COUNT(*) AS n FROM tbl_igd WHERE status = 'observasi'"), 'pasien observasi di IGD', '../IGD/igd.php'];
 }
 if ($peran === 'lab' || adalah_admin($user)) {
-    $tugas[] = [$hitung('SELECT COUNT(*) AS n FROM tbl_penunjang WHERE selesai IS NULL'), 'pemeriksaan menunggu hasil', '../Penunjang/penunjang.php'];
+    $tugas[] = [$hitung("SELECT (SELECT COUNT(*) FROM tbl_penunjang WHERE selesai IS NULL) + (SELECT COUNT(*) FROM tbl_biaya WHERE kategori = 'penunjang' AND selesai IS NULL) AS n"), 'pemeriksaan menunggu hasil', '../Penunjang/penunjang.php'];
 }
 if ($peran === 'kasir' || adalah_admin($user)) {
     $tugas[] = [$hitung('SELECT COUNT(*) AS n FROM tbl_pemeriksaan m LEFT JOIN tbl_pembayaran b ON b.pendaftaran_id = m.pendaftaran_id WHERE b.id IS NULL'), 'tagihan rawat jalan belum dibayar', '../Kasir/kasir.php'];
     $tugas[] = [$hitung('SELECT COUNT(*) AS n FROM tbl_rawat WHERE keluar IS NOT NULL AND dibayar IS NULL'), 'tagihan rawat inap belum dibayar', '../Kasir/inap.php'];
+    $tugas[] = [$hitung("SELECT COUNT(*) AS n FROM tbl_igd WHERE status IN ('pulang', 'dirujuk') AND dibayar IS NULL AND total IS NOT NULL"), 'tagihan IGD belum dibayar', '../Kasir/inap.php'];
 }
 if ($peran === 'apoteker' || adalah_admin($user)) {
     $tugas[] = [$hitung('SELECT COUNT(*) AS n FROM tbl_pemeriksaan m WHERE m.obat_diserahkan IS NULL
@@ -46,7 +47,7 @@ if ($peran === 'apoteker' || adalah_admin($user)) {
 }
 
 $penerimaan = ($peran === 'kasir' || adalah_admin($user)) ? $hitung('SELECT COALESCE(SUM(total), 0) AS n FROM
-    (SELECT total, dibayar FROM tbl_pembayaran WHERE metode <> \'penjamin\' UNION ALL SELECT total, dibayar FROM tbl_rawat) t WHERE DATE(dibayar) = ?', [$hariIni]) : null;
+    (SELECT total, dibayar FROM tbl_pembayaran WHERE metode <> \'penjamin\' UNION ALL SELECT total, dibayar FROM tbl_rawat WHERE metode <> \'penjamin\' UNION ALL SELECT total, dibayar FROM tbl_igd WHERE metode <> \'penjamin\') t WHERE DATE(dibayar) = ?', [$hariIni]) : null;
 $kamar = ($peran === 'perawat' || petugas($user)) ? [
     $hitung('SELECT COUNT(*) AS n FROM tbl_rawat WHERE keluar IS NULL'),
     $hitung('SELECT COUNT(*) AS n FROM tbl_kamar'),
@@ -186,7 +187,7 @@ halaman_awal($peran === 'pasien' ? 'Beranda' : 'Dashboard', 'dasbor');
                 <section class="kartu">
                     <h2>Penerimaan hari ini</h2>
                     <p class="sedang-angka"><?= rupiah($penerimaan) ?></p>
-                    <p class="redup">Rawat jalan dan rawat inap, tanpa yang ditanggung penjamin.</p>
+                    <p class="redup">Rawat jalan, IGD, dan rawat inap, tanpa yang ditanggung penjamin.</p>
                 </section>
             <?php endif; ?>
         </div>

@@ -41,7 +41,7 @@ function halaman_awal(string $judul, string $aktif = ''): void
     }
     if ($peran === 'kasir' || adalah_admin($user)) {
         $menu['Keuangan']['kasir'] = ['../Kasir/kasir.php', 'Kasir'];
-        $menu['Keuangan']['tagihan_inap'] = ['../Kasir/inap.php', 'Tagihan inap'];
+        $menu['Keuangan']['tagihan_inap'] = ['../Kasir/inap.php', 'Tagihan IGD dan inap'];
     }
     if (petugas($user)) {
         $menu['Pengelolaan']['laporan'] = ['../Admin/laporan.php', 'Laporan'];
@@ -52,6 +52,7 @@ function halaman_awal(string $judul, string $aktif = ''): void
     }
     if ($peran === 'superadmin') {
         $menu['Pengelolaan']['audit'] = ['../Super/audit.php', 'Audit'];
+        $menu['Pengelolaan']['email'] = ['../Super/email.php', 'Email simulasi'];
     }
     if ($user) {
         $baru = jumlah_notifikasi((int) $user['id']);

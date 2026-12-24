@@ -7,7 +7,9 @@ $id = (int) ambil('id');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aksi = input('aksi');
     proses_form(function () use ($aksi, $user, $dokterBoleh, $id) {
-        if ($aksi === 'masuk') {
+        if (in_array($aksi, ['obat', 'penunjang', 'tindakan', 'hapus'], true)) {
+            aksi_biaya('rawat', $aksi, $user);
+        } elseif ($aksi === 'masuk') {
             rawat_masuk(baca_isian_pasien(), (int) input('kamar_id'), (int) input('dokter_id'), input('diagnosis'));
         } elseif ($aksi === 'catatan' && in_array($user['peran'], ['dokter', 'perawat', 'admin', 'superadmin'], true)) {
             catat_perkembangan($id, $user['fullname'], input('isi'));
@@ -41,6 +43,7 @@ halaman_awal('Rawat inap', 'inap');
         <?php foreach (semua('SELECT * FROM tbl_catatan WHERE rawat_id = ? ORDER BY id', [$id]) as $c): ?>
             <p><strong><?= e($c['waktu']) ?>, <?= e($c['nama']) ?>.</strong> <?= e($c['isi']) ?></p>
         <?php endforeach; ?>
+        <?php panel_biaya('rawat', $id, $user); ?>
         <?php if ($r['keluar'] === null): ?>
             <form method="post" class="form"><?= csrf_field() ?><input type="hidden" name="aksi" value="catatan">
                 <label>Catatan perkembangan <textarea name="isi" rows="3" maxlength="3000" required></textarea></label>
@@ -48,7 +51,7 @@ halaman_awal('Rawat inap', 'inap');
             <?php if ($dokterBoleh): ?>
                 <form method="post" class="form"><?= csrf_field() ?><input type="hidden" name="aksi" value="pulang">
                     <label>Ringkasan pulang <textarea name="ringkasan" rows="3" maxlength="5000" required></textarea></label>
-                    <label>Biaya lain (obat dan tindakan, Rp) <input type="number" name="biaya_lain" min="0" value="0"></label>
+                    <label>Biaya lain yang belum dicatat di atas (Rp) <input type="number" name="biaya_lain" min="0" value="0"></label>
                     <button type="submit" class="btn btn-garis">Pulangkan pasien</button></form>
             <?php endif; ?>
         <?php else: ?>
@@ -69,7 +72,7 @@ halaman_awal('Rawat inap', 'inap');
     </section>
     <section class="blok">
         <h2>Pasien masuk</h2>
-        <form method="post" class="form panel"><?= csrf_field() ?><input type="hidden" name="aksi" value="masuk"><?= isian_pasien() ?>
+        <form method="post" class="form panel"><?= csrf_field() ?><input type="hidden" name="aksi" value="masuk"><?= isian_pasien(true) ?>
             <label>Kamar <select name="kamar_id" required><option value="">Pilih kamar kosong</option><?php foreach ($kamar as $k): if (!$k['rawat_id']): ?><option value="<?= (int) $k['id'] ?>"><?= e($k['nama']) ?></option><?php endif; endforeach; ?></select></label>
             <label>Dokter penanggung jawab <select name="dokter_id" required><?php foreach (semua('SELECT id, nama FROM tbl_dokter WHERE aktif = 1 ORDER BY nama') as $d): ?><option value="<?= (int) $d['id'] ?>"><?= e($d['nama']) ?></option><?php endforeach; ?></select></label>
             <label>Diagnosis masuk <input type="text" name="diagnosis" maxlength="500" required></label>

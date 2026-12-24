@@ -36,6 +36,7 @@ halaman_awal('Masuk', 'login');
     <input type="password" data-password id="password" name="password" required autocomplete="current-password">
     <label class="pilihan" hidden><input type="checkbox" data-lihat-password> Tampilkan password</label>
     <button type="submit" class="btn">Masuk</button>
+    <p><a href="lupa.php">Lupa password?</a></p>
     <p>Belum punya akun? <a href="register.php">Daftar</a></p>
 </form>
 <?php halaman_akhir(); ?>

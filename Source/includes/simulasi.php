@@ -43,3 +43,42 @@ function obat_masuk(int $obatId, int $jumlah, int $hargaBeli, string $kedaluwars
         catat('obat masuk', 'obat ' . $obatId . ', ' . $jumlah);
     });
 }
+
+// Reset password. Email tidak dikirim, tetapi disimpan di kotak email simulasi.
+function minta_reset(string $email): void
+{
+    $u = baris('SELECT id, email FROM tbl_user WHERE email = ? AND aktif = 1', [$email]);
+    // Maksimal 3 permintaan per akun dalam 15 menit.
+    if (!$u || (int) baris('SELECT COUNT(*) AS n FROM tbl_reset WHERE user_id = ? AND dibuat > NOW() - INTERVAL 15 MINUTE', [$u['id']])['n'] >= 3) {
+        return;
+    }
+    $token = bin2hex(random_bytes(32));
+    mysqli_execute_query(db(), 'INSERT INTO tbl_reset (user_id, token_hash, kedaluwarsa) VALUES (?, ?, NOW() + INTERVAL 30 MINUTE)', [$u['id'], hash('sha256', $token)]);
+    mysqli_execute_query(db(), 'INSERT INTO tbl_email (tujuan, subjek, tautan) VALUES (?, ?, ?)', [$u['email'], 'Atur ulang password', '../Login-register-form/reset.php?token=' . $token]);
+    catat('minta reset password', $u['email']);
+}
+
+function user_reset(string $token): ?int
+{
+    $r = baris('SELECT r.user_id FROM tbl_reset r JOIN tbl_user u ON u.id = r.user_id AND u.aktif = 1
+                WHERE r.token_hash = ? AND r.dipakai = 0 AND r.kedaluwarsa > NOW()', [hash('sha256', $token)]);
+    return $r ? (int) $r['user_id'] : null;
+}
+
+function reset_password(string $token, string $baru, string $ulang): void
+{
+    if (strlen($baru) < 8 || $baru !== $ulang) {
+        throw new AturanDilanggar('Password minimal 8 karakter dan kedua isian harus sama.');
+    }
+    transaksi(function () use ($token, $baru) {
+        $userId = user_reset($token);
+        if (!$userId) {
+            throw new AturanDilanggar('Tautan sudah tidak berlaku. Minta tautan baru.');
+        }
+        mysqli_execute_query(db(), 'UPDATE tbl_user SET password = ? WHERE id = ?', [password_hash($baru, PASSWORD_DEFAULT), $userId]);
+        mysqli_execute_query(db(), 'UPDATE tbl_reset SET dipakai = 1 WHERE user_id = ?', [$userId]);
+        $email = baris('SELECT email FROM tbl_user WHERE id = ?', [$userId])['email'];
+        mysqli_execute_query(db(), 'DELETE FROM tbl_percobaan_login WHERE kunci = ?', [kunci_login($email)]);
+        catat('reset password', $email);
+    });
+}

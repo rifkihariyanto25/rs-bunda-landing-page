@@ -17,6 +17,7 @@ const BATAS_DIAM = 3600; // Sesi berakhir setelah 1 jam tanpa aktivitas.
 const BATAS_GAGAL_LOGIN = 5; // per 15 menit untuk satu email dan alamat IP
 const PERAN = ['pasien', 'petugas', 'dokter', 'kasir', 'apoteker', 'perawat', 'lab', 'admin', 'superadmin'];
 const LEVEL_IGD = [1 => 'Merah (gawat darurat)', 2 => 'Kuning (darurat)', 3 => 'Hijau (tidak darurat)', 4 => 'Hitam (meninggal)'];
+const TARIF_IGD = 100000; // Contoh. Sesuaikan dengan tarif resmi.
 const METODE = ['tunai' => 'Tunai', 'transfer' => 'Transfer bank', 'qris' => 'QRIS', 'penjamin' => 'Ditanggung penjamin'];
 const PENJAMIN = ['umum' => 'Bayar sendiri', 'bpjs' => 'BPJS Kesehatan (simulasi)', 'asuransi' => 'Asuransi (simulasi)'];
 

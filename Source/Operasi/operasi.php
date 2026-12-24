@@ -5,13 +5,9 @@ $user = wajib_peran('perawat', 'dokter', 'petugas');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     proses_form(function () {
         if (input('aksi') === 'status') {
-            if (!in_array(input('status'), ['selesai', 'batal'], true)) {
-                throw new AturanDilanggar('Status tidak dikenal.');
-            }
-            mysqli_execute_query(db(), "UPDATE tbl_operasi SET status = ? WHERE id = ? AND status = 'dijadwalkan'", [input('status'), (int) input('id')]);
-            catat('status operasi', (int) input('id') . ' ' . input('status'));
+            ubah_operasi((int) input('id'), input('status'));
         } else {
-            jadwalkan_operasi(baca_isian_pasien(), (int) input('dokter_id'), input('ruang'), input('mulai'), (int) input('menit'), input('tindakan'));
+            jadwalkan_operasi(baca_isian_pasien(), (int) input('dokter_id'), input('ruang'), input('mulai'), (int) input('menit'), input('tindakan'), (int) input('tarif'));
         }
     }, 'Jadwal operasi disimpan.', 'operasi.php');
 }
@@ -44,6 +40,7 @@ halaman_awal('Jadwal operasi', 'operasi');
                 <label>Mulai <input type="datetime-local" name="mulai" required></label>
                 <label>Durasi (menit) <input type="number" name="menit" min="15" max="1440" value="60" required></label>
                 <label>Tindakan <input type="text" name="tindakan" maxlength="200" required></label>
+                <label>Tarif operasi (Rp) <input type="number" name="tarif" min="0" required></label>
             </div>
             <button type="submit" class="btn">Simpan jadwal</button>
         </form>
