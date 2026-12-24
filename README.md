@@ -1,11 +1,10 @@
 # 🏥 RS Bunda Landing Page
 
-[![Status](https://img.shields.io/badge/Status-Development-yellow.svg)](https://github.com/Zakvsl/RS-Bunda-Website)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> Information website for Bunda Hospital (Rumah Sakit Bunda) - Easy access to health service information for everyone
+> Hospital web application for RSU Bunda Purwokerto: online polyclinic registration and queues, examinations, inpatient care, cashier, and pharmacy. Insurance and online payment are simulated, with no third-party integration.
 
-![image](https://github.com/user-attachments/assets/202ca765-56d8-42a1-9045-96cb93fdec52)
+![Home page of RSU Bunda](docs/beranda.png)
 
 ## 📋 Table of Contents
 - [Website Features](#-website-features)
@@ -70,9 +69,9 @@ If you already have the `dbbunda` database from an earlier version, import `upgr
 
 ## 👥 Development Team
 
-- **UI/UX Designer:** [Muhamad Dimas Nurzaky]
-- **Frontend Developer:** [Muhamad Dimas Nurzaky]
-- **Backend Developer:** [Rifki Aditya Hariyanto]
+- **UI/UX Designer:** Muhamad Dimas Nurzaky
+- **Frontend Developer:** Muhamad Dimas Nurzaky
+- **Backend Developer:** Rifki Aditya Hariyanto
 
 ## 📈 Project Status
 
